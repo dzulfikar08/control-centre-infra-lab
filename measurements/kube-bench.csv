@@ -1,0 +1,7 @@
+date,name,value,unit,note
+2026-12-07T00:42:15+07:00,before-ccl-control-plane-FAIL,12,count,kube-bench ccl-control-plane (before)
+2026-12-07T00:42:15+07:00,before-ccl-control-plane-WARN,56,count,kube-bench ccl-control-plane (before)
+2026-12-07T00:42:15+07:00,before-ccl-control-plane-PASS,63,count,kube-bench ccl-control-plane (before)
+2026-12-07T00:42:16+07:00,before-ccl-worker-FAIL,2,count,kube-bench ccl-worker (before)
+2026-12-07T00:42:16+07:00,before-ccl-worker-WARN,6,count,kube-bench ccl-worker (before)
+2026-12-07T00:42:16+07:00,before-ccl-worker-PASS,17,count,kube-bench ccl-worker (before)

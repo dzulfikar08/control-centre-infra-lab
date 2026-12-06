@@ -4,3 +4,6 @@ image:
   tag: v1
 zones:
   enforce: true          # M6: IEC 62443 zones & conduits
+hardening:
+  enabled: true          # M4: non-root, read-only root FS, no capabilities, seccomp, no SA token
+  podSecurityLevel: restricted
