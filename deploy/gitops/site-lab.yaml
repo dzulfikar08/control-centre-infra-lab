@@ -1,7 +1,7 @@
 # Site values for the lab "customer". This file is what a project team changes, in Git, to
 # configure or upgrade the site. Argo CD applies every commit automatically.
 image:
-  tag: v4
+  tag: v5
 zones:
   enforce: true          # M6: IEC 62443 zones & conduits
 hardening:
