@@ -1,0 +1,3 @@
+date,name,value,unit,note
+2026-12-06T23:25:51+07:00,steps,14,count,manual runbook, tag v1
+2026-12-06T23:25:51+07:00,seconds,30.7,s,manual runbook, tag v1 (operator typing time not included)

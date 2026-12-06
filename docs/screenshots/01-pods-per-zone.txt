@@ -1,0 +1,20 @@
+$ kubectl get nodes -L ccl/site
+NAME                STATUS   ROLES           AGE   VERSION   SITE
+ccl-control-plane   Ready    control-plane   31m   v1.37.0   core
+ccl-worker          Ready    <none>          30m   v1.37.0   main
+ccl-worker2         Ready    <none>          30m   v1.37.0   backup
+$ kubectl get pods -n ccl-field -o wide --no-headers | awk '{print "ccl-field     ", $1, $3, $7}'
+ccl-field      gridsim-554dc89c7c-p6xkt Running ccl-control-plane
+$ kubectl get pods -n ccl-control -o wide --no-headers | awk '{print "ccl-control   ", $1, $3, $7}'
+ccl-control    gridapps-75d4db88c5-rljp2 Running ccl-worker
+ccl-control    historian-0 Running ccl-control-plane
+ccl-control    scada-fe-backup-7c8744f889-5hbk8 Running ccl-worker2
+ccl-control    scada-fe-main-755c5b47cb-vbstl Running ccl-worker
+$ kubectl get pods -n ccl-dmz -o wide --no-headers | awk '{print "ccl-dmz       ", $1, $3, $7}'
+ccl-dmz        hmi-7956c77c87-qgbw5 Running ccl-worker
+ccl-dmz        hmi-7956c77c87-svscj Running ccl-worker2
+$ kubectl get svc -n ccl-field
+NAME          TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+rtu-feeder1   ClusterIP   10.96.50.16    <none>        2404/TCP   49s
+rtu-feeder2   ClusterIP   10.96.254.15   <none>        2404/TCP   49s
+rtu-sub-hv    ClusterIP   10.96.137.5    <none>        2404/TCP   49s

@@ -1,0 +1,56 @@
+# SCADA front-end: one replica per control-centre site. Leader = holder of the historian advisory lock.
+apiVersion: v1
+kind: Service
+metadata: {name: scada-fe, namespace: ccl-control}
+spec: {selector: {app: scada-fe}, ports: [{name: read, port: 8080}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: scada-fe-cmd, namespace: ccl-control}
+spec: {selector: {app: scada-fe}, ports: [{name: cmd, port: 8081}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: scada-fe-main, namespace: ccl-control}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: scada-fe, ccl/site: main}}
+  template:
+    metadata: {labels: {app: scada-fe, ccl/site: main}}
+    spec:
+      nodeSelector: {ccl/site: main}
+      containers:
+        - name: fe
+          image: ccl-registry:5000/ccl/app:v1
+          command: [python, -m, ccl.fe]
+          env:
+            - {name: SITE, value: main}
+            - {name: RTU_PORT, value: "2404"}
+            - {name: POD_IP, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
+            - {name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: historian-auth, key: password}}}
+          ports: [{containerPort: 8080, name: read}, {containerPort: 8081, name: cmd}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8080}, periodSeconds: 3}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 384Mi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: scada-fe-backup, namespace: ccl-control}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: scada-fe, ccl/site: backup}}
+  template:
+    metadata: {labels: {app: scada-fe, ccl/site: backup}}
+    spec:
+      nodeSelector: {ccl/site: backup}
+      containers:
+        - name: fe
+          image: ccl-registry:5000/ccl/app:v1
+          command: [python, -m, ccl.fe]
+          env:
+            - {name: SITE, value: backup}
+            - {name: RTU_PORT, value: "2404"}
+            - {name: POD_IP, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
+            - {name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: historian-auth, key: password}}}
+          ports: [{containerPort: 8080, name: read}, {containerPort: 8081, name: cmd}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8080}, periodSeconds: 3}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 384Mi}}

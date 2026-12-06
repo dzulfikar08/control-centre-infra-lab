@@ -1,0 +1,6 @@
+pandapower==3.5.6
+numpy==2.4.6
+pandas==2.3.3
+scipy==1.18.1
+networkx==3.7
+psycopg[binary]==3.3.9

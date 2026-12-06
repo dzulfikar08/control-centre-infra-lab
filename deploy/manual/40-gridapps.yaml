@@ -1,0 +1,27 @@
+# EMS (state estimation, N-1) + ADMS (FLISR). Single instance; moves to the other site within
+# ~10 s if its node becomes unreachable (tolerationSeconds), instead of the default 5 minutes.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: gridapps, namespace: ccl-control}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: gridapps}}
+  template:
+    metadata: {labels: {app: gridapps}}
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms: [{matchExpressions: [{key: ccl/site, operator: In, values: [main, backup]}]}]
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - {weight: 50, preference: {matchExpressions: [{key: ccl/site, operator: In, values: [main]}]}}
+      tolerations:
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 10}
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 10}
+      containers:
+        - name: gridapps
+          image: ccl-registry:5000/ccl/app:v1
+          command: [python, -m, ccl.gridapps]
+          env:
+            - {name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: historian-auth, key: password}}}
+          resources: {requests: {cpu: 200m, memory: 256Mi}, limits: {memory: 768Mi}}

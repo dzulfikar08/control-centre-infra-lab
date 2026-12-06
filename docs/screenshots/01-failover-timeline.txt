@@ -1,0 +1,29 @@
+# 23:41:39 SITE LOSS: docker pause ccl-worker (main control centre)
+# backup became leader at t+   9.7 s
+# fresh data on HMI again at t+   9.7 s
+
+t+   1.1s leader=- data_age=-s
+t+   2.7s leader=- data_age=-s
+t+   4.3s leader=- data_age=-s
+t+   5.9s leader=- data_age=-s
+t+   7.5s leader=- data_age=-s
+t+   9.1s leader=- data_age=-s
+t+   9.7s leader=backup data_age=1.0s
+# backup became leader at t+   9.7 s
+# fresh data on HMI again at t+   9.7 s
+...
+after: 1796575311.5 backup 0.1 0.1
+
+# events on the historian:
+    t     |                                                             text                                                              
+----------+-------------------------------------------------------------------------------------------------------------------------------
+ 16:41:46 | scada-fe-backup-74b495b847-cqmhx (site backup) became SCADA leader
+ 16:41:45 | scada-fe-backup-74b495b847-cqmhx: lease of scada-fe-main-68cd659967-n764n expired (6.3 s > 6 s): fenced its historian session
+ 16:41:33 | scada-fe-main-68cd659967-n764n (site main) became SCADA leader
+(3 rows)
+
+# measurements/failover.csv
+date,name,value,unit,note
+2026-12-06T23:41:51+07:00,leader_takeover_s,   9.7,s,main site frozen (docker pause)
+2026-12-06T23:41:51+07:00,data_gap_s,   9.7,s,time from site loss until HMI data age < 3 s
+2026-12-06T23:42:48+07:00,ems_resume_s,62,s,gridapps single instance: node-monitor grace (~50 s) + 10 s toleration + start

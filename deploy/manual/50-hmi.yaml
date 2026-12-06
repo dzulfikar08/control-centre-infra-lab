@@ -1,0 +1,35 @@
+# Web HMI (DMZ): two replicas, one per site, exposed on NodePort 30080 (host: 127.0.0.1:28080).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: hmi, namespace: ccl-dmz}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: hmi}}
+  template:
+    metadata: {labels: {app: hmi}}
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms: [{matchExpressions: [{key: ccl/site, operator: In, values: [main, backup]}]}]
+      topologySpreadConstraints:
+        - {maxSkew: 1, topologyKey: ccl/site, whenUnsatisfiable: DoNotSchedule, labelSelector: {matchLabels: {app: hmi}}}
+      tolerations:
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 10}
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute, tolerationSeconds: 10}
+      containers:
+        - name: hmi
+          image: ccl-registry:5000/ccl/app:v1
+          command: [python, -m, ccl.hmi]
+          env: [{name: FE_URL, value: "http://scada-fe.ccl-control.svc:8080"}]
+          ports: [{containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8080}, periodSeconds: 2}
+          resources: {requests: {cpu: 20m, memory: 48Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: hmi, namespace: ccl-dmz}
+spec:
+  type: NodePort
+  selector: {app: hmi}
+  ports: [{port: 8080, nodePort: 30080}]

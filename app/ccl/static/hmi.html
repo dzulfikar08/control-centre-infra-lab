@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Grid Control Centre Lab · HMI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{--bg:#0d1217;--panel:#141b22;--line:#243140;--txt:#d5dde6;--dim:#7d8b99;--ok:#4cc38a;--warn:#e8b339;
+        --bad:#ef5d5d;--urg:#ff3b6b;--en:#56b4f5;--hv:#c792ea;--dead:#4a5663}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.35 "Inter","Segoe UI",system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:18px;padding:10px 18px;background:#0a0f13;border-bottom:1px solid var(--line)}
+  header h1{font-size:15px;margin:0;letter-spacing:.04em;font-weight:650}
+  header h1 small{color:var(--dim);font-weight:400;letter-spacing:0;margin-left:6px}
+  .chip{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+  .chip.ok{color:#08130d;background:var(--ok);border-color:var(--ok)}
+  .chip.warn{color:#1b1404;background:var(--warn);border-color:var(--warn)}
+  .chip.bad{color:#fff;background:var(--bad);border-color:var(--bad)}
+  .sp{flex:1}
+  .kv{color:var(--dim)} .kv b{color:var(--txt);font-variant-numeric:tabular-nums}
+  main{display:grid;grid-template-columns:minmax(640px,1.35fr) minmax(420px,1fr);gap:12px;padding:12px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .panel h2{margin:0;padding:8px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);
+            border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+  .panel h2 .n{margin-left:auto;color:var(--txt);letter-spacing:0;text-transform:none}
+  .col{display:flex;flex-direction:column;gap:12px;min-width:0}
+  svg{display:block;width:100%;height:auto}
+  .strip{display:flex;gap:22px;padding:8px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+  table{width:100%;border-collapse:collapse}
+  td,th{padding:4px 10px;text-align:left;border-bottom:1px solid #1c2631;vertical-align:top}
+  th{color:var(--dim);font-weight:500;font-size:12px}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .sev{width:6px;padding:0}
+  .sev.urgent{background:var(--urg)} .sev.high{background:var(--bad)} .sev.medium{background:var(--warn)}
+  tr.cleared td{color:var(--dim)} tr.cleared .sev{opacity:.35}
+  .scroll{max-height:250px;overflow:auto}
+  .tag{font-size:11px;padding:1px 6px;border-radius:4px;font-weight:600;white-space:nowrap}
+  .t-secure{background:#173a2a;color:var(--ok)} .t-loss_restorable{background:#18304a;color:var(--en)}
+  .t-loss_of_supply{background:#3e3313;color:var(--warn)} .t-violation{background:#45181c;color:var(--bad)}
+  .se{padding:8px 12px;display:flex;gap:18px;flex-wrap:wrap}
+  .steps{padding:6px 12px 10px;margin:0;list-style:none}
+  .steps li{padding:3px 0 3px 54px;text-indent:-54px;border-bottom:1px dashed #1c2631}
+  .steps li span{display:inline-block;width:50px;text-indent:0;color:var(--dim);font-variant-numeric:tabular-nums}
+  .foot{color:var(--dim);font-size:11px;padding:4px 18px 12px}
+  text{font-family:"Inter","Segoe UI",system-ui,sans-serif}
+  @keyframes blink{50%{opacity:.25}} .blink{animation:blink 1s steps(1) infinite}
+</style>
+<header>
+  <h1>GRID CONTROL CENTRE <small>EMS/ADMS-style personal learning lab</small></h1>
+  <span id="leader" class="chip">SCADA leader: ?</span>
+  <span id="age" class="chip">data age ?</span>
+  <span class="sp"></span>
+  <span class="kv">HMI <b id="hv">__VERSION__</b> · served by <b id="by">?</b></span>
+  <span class="kv"><b id="clock">--:--:--</b></span>
+</header>
+<main>
+  <div class="col">
+    <section class="panel">
+      <h2>One-line · 110/20 kV network (CIGRE MV benchmark) <span class="n" id="topo-note"></span></h2>
+      <svg id="ol" viewBox="0 0 820 640"></svg>
+      <div class="strip">
+        <span class="kv">Grid intake <b id="gp">-</b> MW</span>
+        <span class="kv">Q <b id="gq">-</b> Mvar</span>
+        <span class="kv">Frequency <b id="f">-</b> Hz</span>
+        <span class="kv">T1 <b id="t1">-</b> %</span>
+        <span class="kv">T2 <b id="t2">-</b> %</span>
+        <span class="kv">RTUs <b id="rtus">-</b></span>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Sequence of events <span class="n" id="evn"></span></h2>
+      <div class="scroll" style="max-height:190px"><table id="events"></table></div>
+    </section>
+  </div>
+  <div class="col">
+    <section class="panel">
+      <h2>Alarms <span class="n" id="aln"></span></h2>
+      <div class="scroll"><table id="alarms"></table></div>
+    </section>
+    <section class="panel">
+      <h2>EMS · State estimation <span class="n" id="se-age"></span></h2>
+      <div class="se" id="se"></div>
+      <table id="se-worst"></table>
+    </section>
+    <section class="panel">
+      <h2>EMS · N-1 contingency analysis <span class="n" id="n1-sum"></span></h2>
+      <div class="scroll" style="max-height:220px"><table id="n1"></table></div>
+    </section>
+    <section class="panel">
+      <h2>ADMS · FLISR <span class="n" id="fl-state"></span></h2>
+      <ul class="steps" id="flisr"></ul>
+    </section>
+  </div>
+</main>
+<div class="foot">Read-only web HMI in the DMZ zone. Simulated grid, not connected to any real equipment.</div>
+<script>
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+let topo = null;
+const X = x => 50 + (x - 0.5) * 72, Y = y => 610 - (y - 2.5) * 41;
+const fmt = (v, d = 1) => (v === undefined || v === null || isNaN(v)) ? "-" : Number(v).toFixed(d);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const tm = ts => ts ? new Date(ts).toLocaleTimeString([], {hour12:false}) : "";
+
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  parent.appendChild(e); return e;
+}
+
+function busPos(b) { const bb = topo.buses[b]; return [X(bb.x), Y(bb.y)]; }
+
+function draw() {
+  const svg = $("ol"); svg.innerHTML = "";
+  el("defs", {}, svg).innerHTML = '<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#c792ea" stroke-width="2"/></pattern>';
+  const gL = el("g", {id: "lines"}, svg), gT = el("g", {}, svg), gB = el("g", {}, svg), gS = el("g", {}, svg);
+  for (const l of topo.lines) {
+    const [x1, y1] = busPos(l.f), [x2, y2] = busPos(l.t);
+    el("line", {x1, y1, x2, y2, id: "l" + l.idx, "stroke-width": 3, stroke: "var(--en)"}, gL);
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, horiz = Math.abs(y1 - y2) < 8;
+    const d = Math.hypot(x2 - x1, y2 - y1), nx = (y2 - y1) / d, ny = -(x2 - x1) / d;   // right-hand normal
+    const sx = Math.sign(nx) || 1;
+    el("text", {x: mx + nx * 10 * sx, y: my + ny * 10 * sx + (horiz ? -2 : 4), id: "lt" + l.idx, "font-size": 10.5,
+      fill: "var(--dim)", "text-anchor": horiz ? "middle" : "start"}, gL, "");
+  }
+  for (const t of topo.trafos) {
+    const [x1, y1] = busPos(t.hv), [x2, y2] = busPos(t.lv);
+    el("line", {x1, y1, x2, y2, stroke: "var(--hv)", "stroke-width": 3, id: "tl" + t.idx}, gT);
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    el("circle", {cx: mx, cy: my - 7, r: 11, fill: "var(--panel)", stroke: "var(--hv)", "stroke-width": 2}, gT);
+    el("circle", {cx: mx, cy: my + 7, r: 11, fill: "none", stroke: "var(--en)", "stroke-width": 2}, gT);
+    el("text", {x: mx + 16, y: my + 4, fill: "var(--txt)", "font-size": 11, "font-weight": 600, id: "tt" + t.idx}, gT, t.name);
+  }
+  const [gx, gy] = busPos(0);
+  el("rect", {x: gx - 30, y: gy - 46, width: 60, height: 22, fill: "url(#hatch)", stroke: "var(--hv)"}, gB);
+  el("line", {x1: gx, y1: gy - 24, x2: gx, y2: gy, stroke: "var(--hv)", "stroke-width": 3}, gB);
+  el("text", {x: gx + 36, y: gy - 31, fill: "var(--hv)", "font-size": 11}, gB, "110 kV grid infeed");
+  for (const b of topo.buses) {
+    const [x, y] = busPos(b.idx), w = b.idx === 0 ? 150 : (b.idx === 1 || b.idx === 12 ? 70 : 34);
+    el("rect", {x: x - w / 2, y: y - 3.5, width: w, height: 7, rx: 1.5, id: "b" + b.idx,
+      fill: b.kv > 50 ? "var(--hv)" : "var(--en)"}, gB);
+    el("text", {x: x - w / 2 - 4, y: y - 7, "text-anchor": "end", "font-size": 11, "font-weight": 600, fill: "var(--txt)"}, gB, "B" + b.idx);
+    if (b.idx === 0) el("text", {x: x - w / 2 - 4, y: y + 4, "text-anchor": "end", "font-size": 11, id: "bv0", fill: "var(--dim)", dx: -18}, gB, "");
+    else el("text", {x: x - w / 2 - 4, y: y + 15, "text-anchor": "end", "font-size": 11, id: "bv" + b.idx, fill: "var(--dim)"}, gB, "");
+    if (topo.loads[b.idx] && b.idx !== 0) {
+      el("path", {d: `M${x + w / 2 - 6},${y + 4} v10 l-4,-4 m4,4 l4,-4`, stroke: "var(--dim)", fill: "none", "stroke-width": 1.4}, gB);
+    }
+  }
+  for (const s of topo.switches) {
+    let x1, y1, x2, y2;
+    if (s.et === "l") { const l = topo.lines[s.el]; [x1, y1] = busPos(s.bus); [x2, y2] = busPos(s.bus === l.f ? l.t : l.f); }
+    else { const t = topo.trafos[s.el]; [x1, y1] = busPos(t.hv); [x2, y2] = busPos(t.lv); }
+    const d = Math.hypot(x2 - x1, y2 - y1), k = Math.min(24, d * 0.3) / d, cx = x1 + (x2 - x1) * k, cy = y1 + (y2 - y1) * k;
+    const g = el("g", {id: "s" + s.idx}, gS);
+    if (s.type === "CB") el("rect", {x: cx - 7, y: cy - 7, width: 14, height: 14, rx: 2, "stroke-width": 2}, g);
+    else el("circle", {cx, cy, r: 7, "stroke-width": 2}, g);
+    if (!s.name.startsWith("LBS")) {   // auto-named, normally-closed LBS: symbol only
+      let nx = -(y2 - y1) / d, ny = (x2 - x1) / d;      // normal to the line, pointing left of travel
+      if (s.et === "t") { nx = 0; ny = 1.6; }
+      const lx = cx + nx * 16, ly = cy + ny * 16 + 4;
+      el("text", {x: lx, y: ly, "font-size": 10, fill: "var(--dim)", "font-weight": s.name.startsWith("S") ? 700 : 400,
+        "text-anchor": nx < -0.3 ? "end" : nx > 0.3 ? "start" : "middle"}, g, s.name);
+    }
+  }
+}
+
+function paint(snap) {
+  const P = {}; for (const p of snap.points) P[p.name] = p;
+  const v = n => P[n] ? P[n].value : undefined;
+  const live = new Set();
+  for (const b of topo.buses) {
+    const kv = v(`B${b.idx}.V`), pu = kv / b.kv, e = $("bv" + b.idx), r = $("b" + b.idx);
+    if (kv === undefined) continue;
+    const dead = kv < 0.01 * b.kv; if (!dead) live.add(b.idx);
+    e.textContent = dead ? "0 kV" : `${fmt(kv, 2)} kV`;
+    e.setAttribute("fill", dead ? "var(--dead)" : (pu < 0.95 || pu > 1.05) ? "var(--warn)" : "var(--dim)");
+    r.setAttribute("fill", dead ? "var(--dead)" : b.kv > 50 ? "var(--hv)" : "var(--en)");
+  }
+  for (const l of topo.lines) {
+    const p = v(`${l.name}.P`), ld = v(`${l.name}.Load`), fi = v(`${l.name}.FI`) > 0.5;
+    const on = Math.abs(v(`${l.name}.I`) || 0) > 0.5, ln = $("l" + l.idx);
+    ln.setAttribute("stroke", fi ? "var(--bad)" : on ? (ld > 90 ? "var(--warn)" : "var(--en)") : "var(--dead)");
+    ln.setAttribute("stroke-dasharray", on || fi ? "" : "5 4");
+    ln.setAttribute("class", fi ? "blink" : "");
+    $("lt" + l.idx).textContent = on ? `${fmt(p, 2)} MW · ${fmt(ld, 0)}%` : (fi ? "FAULT IND." : "");
+    $("lt" + l.idx).setAttribute("fill", fi ? "var(--bad)" : "var(--dim)");
+  }
+  for (const t of topo.trafos) $("tt" + t.idx).textContent = `${t.name} ${fmt(v(`T${t.idx + 1}.Load`), 0)}%`;
+  for (const s of topo.switches) {
+    const closed = v(`${s.name}.Pos`) > 0.5, trip = v(`${s.name}.Trip`) > 0.5, g = $("s" + s.idx);
+    const shape = g.firstChild, col = trip ? "var(--urg)" : closed ? "#ff8f6b" : "var(--ok)";
+    shape.setAttribute("fill", closed ? col : "var(--panel)"); shape.setAttribute("stroke", col);
+    shape.setAttribute("class", trip ? "blink" : "");
+  }
+  $("gp").textContent = fmt(v("GRID.P"), 2); $("gq").textContent = fmt(v("GRID.Q"), 2);
+  $("f").textContent = fmt(v("GRID.f"), 3); $("t1").textContent = fmt(v("T1.Load"), 0); $("t2").textContent = fmt(v("T2.Load"), 0);
+  $("topo-note").textContent = `${live.size}/${topo.buses.length} buses energised`;
+
+  const L = snap.leader, sb = snap.served_by;
+  $("by").textContent = `${sb.pod.replace(/^scada-fe-/, "fe-")} (${sb.site})`;
+  if (L) {
+    const stale = L.hb_age > 5;
+    $("leader").className = "chip " + (stale ? "bad" : L.site === "main" ? "ok" : "warn");
+    $("leader").textContent = `SCADA leader: ${L.site.toUpperCase()} site · ${L.pod.replace(/^scada-fe-/, "fe-")} · ${L.version}`;
+    const r = L.rtus || {}, up = Object.values(r).filter(x => x === "connected").length;
+    $("rtus").textContent = `${up}/${Object.keys(r).length} connected`;
+  }
+  const ages = snap.points.map(p => Number(p.age)).filter(a => !isNaN(a)), age = ages.length ? Math.max(...ages) : 99;
+  $("age").className = "chip " + (age < 5 ? "ok" : age < 15 ? "warn" : "bad");
+  $("age").textContent = `data age ${fmt(age, 1)} s`;
+
+  const act = snap.alarms.filter(a => a.active);
+  $("aln").textContent = `${act.length} active`;
+  $("alarms").innerHTML = snap.alarms.map(a => `<tr class="${a.active ? "" : "cleared"}"><td class="sev ${a.severity}"></td>
+    <td>${tm(a.ts)}</td><td>${esc(a.text)}</td><td>${a.active ? a.severity : "cleared " + tm(a.cleared)}</td></tr>`).join("")
+    || '<tr><td style="color:var(--dim)">No alarms</td></tr>';
+  $("events").innerHTML = snap.events.map(e => `<tr><td style="width:70px">${tm(e.ts)}</td><td style="width:70px;color:var(--dim)">${esc(e.source)}</td><td>${esc(e.text)}</td></tr>`).join("");
+  $("evn").textContent = `${snap.events.length} latest`;
+
+  const se = snap.ems.se && snap.ems.se.result;
+  if (se) {
+    $("se-age").textContent = `${tm(snap.ems.se.ts)} · ${se.ms} ms`;
+    $("se").innerHTML = `<span class="tag ${se.converged ? "t-secure" : "t-violation"}">${se.converged ? "CONVERGED" : "NOT CONVERGED"}</span>
+      <span class="kv">measurements <b>${se.n_meas}</b></span>
+      <span class="kv">J <b>${fmt(se.J, 1)}</b> / χ² 99% <b>${fmt(se.J_threshold, 1)}</b></span>
+      <span class="tag ${se.bad_data ? "t-violation" : "t-secure"}">${se.bad_data ? "BAD DATA SUSPECTED" : "no bad data"}</span>`;
+    $("se-worst").innerHTML = "<tr><th>Largest normalised residuals</th><th class=num>r</th><th class=num>measured</th><th class=num>estimated</th></tr>" +
+      (se.worst || []).slice(0, 3).map(w => `<tr><td>${esc(w.point)}</td><td class="num" style="color:${Math.abs(w.r_norm) > 4 ? "var(--bad)" : "inherit"}">${fmt(w.r_norm, 2)}</td><td class=num>${fmt(w.measured, 3)}</td><td class=num>${fmt(w.estimated, 3)}</td></tr>`).join("");
+  }
+  const n1 = snap.ems.n1 && snap.ems.n1.result;
+  if (n1) {
+    $("n1-sum").textContent = `${n1.n} cases · ${n1.secure} secure · ${n1.restorable} restorable by tie · ${n1.ms} ms`;
+    $("n1").innerHTML = "<tr><th>Outage</th><th>Result</th><th class=num>Lost MW</th><th>Restore via</th><th class=num>Max load %</th></tr>" +
+      n1.contingencies.map(c => `<tr><td>${esc(c.element)}</td><td><span class="tag t-${c.status}">${c.status.replace(/_/g, " ")}</span></td>
+      <td class=num>${fmt(c.lost_mw, 2)}</td><td>${c.restore_via || ""}</td><td class=num>${fmt(c.max_loading, 0)}</td></tr>`).join("");
+  }
+  const fl = snap.ems.flisr && snap.ems.flisr.result;
+  if (fl) {
+    $("fl-state").textContent = fl.state.toUpperCase() + (fl.seconds ? ` · ${fl.seconds} s` : "") + (fl.mode ? ` · ${fl.mode}` : "");
+    $("flisr").innerHTML = (fl.steps || []).map(s => `<li><span>+${fmt(s.t, 1)}s</span>${esc(s.text)}</li>`).join("")
+      || `<li style="color:var(--dim)">${fl.note ? esc(fl.note) : "Armed. Waiting for a protection trip with fault indicators."}</li>`;
+  }
+}
+
+async function tick() {
+  $("clock").textContent = new Date().toLocaleTimeString([], {hour12: false});
+  try {
+    if (!topo) { topo = await (await fetch("api/topology")).json(); draw(); }
+    const r = await fetch("api/snapshot", {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    paint(await r.json());
+  } catch (e) {
+    $("age").className = "chip bad"; $("age").textContent = "NO DATA (" + e.message + ")";
+  }
+}
+tick(); setInterval(tick, 1000);
+</script>
+</html>

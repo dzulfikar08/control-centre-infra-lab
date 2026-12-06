@@ -1,0 +1,38 @@
+# Historian: PostgreSQL. Lives at the "core" location (kind control-plane node) so that losing
+# the MAIN site in the failover demo doesn't also lose the database. (Real systems replicate the
+# historian to the backup centre; see docs/01.)
+apiVersion: v1
+kind: Service
+metadata: {name: historian, namespace: ccl-control}
+spec:
+  selector: {app: historian}
+  ports: [{name: pg, port: 5432}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: historian, namespace: ccl-control}
+spec:
+  serviceName: historian
+  replicas: 1
+  selector: {matchLabels: {app: historian}}
+  template:
+    metadata: {labels: {app: historian}}
+    spec:
+      nodeSelector: {ccl/site: core}
+      tolerations: [{key: node-role.kubernetes.io/control-plane, effect: NoSchedule}]
+      containers:
+        - name: postgres
+          image: docker.io/library/postgres:17.6-alpine
+          args: ["-c", "tcp_keepalives_idle=3", "-c", "tcp_keepalives_interval=2", "-c", "tcp_keepalives_count=3", "-c", "tcp_user_timeout=8000"]
+          env:
+            - {name: POSTGRES_USER, value: scada}
+            - {name: POSTGRES_DB, value: scada}
+            - {name: POSTGRES_PASSWORD, valueFrom: {secretKeyRef: {name: historian-auth, key: password}}}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          ports: [{containerPort: 5432}]
+          readinessProbe: {exec: {command: [pg_isready, -U, scada]}, periodSeconds: 5}
+          resources: {requests: {cpu: 50m, memory: 96Mi}, limits: {memory: 384Mi}}
+          volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}}

@@ -1,0 +1,17 @@
+$ kubectl -n ccl-field logs deploy/gridsim | head -8
+gridsim: model: 15 buses, 15 lines, 16 switches, 117 telemetry points
+gridsim: RTU CA=1 (rtu-sub-hv) listening on :2404, 28 points
+gridsim: RTU CA=2 (rtu-feeder1) listening on :2405, 75 points
+gridsim: RTU CA=3 (rtu-feeder2) listening on :2406, 14 points
+gridsim: RTU CA=1: master connected from 10.244.0.1
+gridsim: RTU CA=1: session 10.244.0.1 closed (closed)
+gridsim: RTU CA=1: master connected from 10.244.1.5
+gridsim: RTU CA=2: master connected from 10.244.1.5
+$ kubectl -n ccl-control logs deploy/scada-fe-main | head -6
+fe[scada-fe-main-755c5b47cb-vbstl]: v1 site=main: read API :8080, command API :8081
+fe[scada-fe-main-755c5b47cb-vbstl]: became LEADER (site=main)
+fe[scada-fe-main-755c5b47cb-vbstl]: 104 session up: rtu-sub-hv CA=1
+fe[scada-fe-main-755c5b47cb-vbstl]: 104 session up: rtu-feeder1 CA=2
+fe[scada-fe-main-755c5b47cb-vbstl]: 104 session up: rtu-feeder2 CA=3
+$ kubectl -n ccl-control logs deploy/scada-fe-backup | head -6
+fe[scada-fe-backup-7c8744f889-5hbk8]: v1 site=backup: read API :8080, command API :8081
