@@ -1,0 +1,49 @@
+# Site PKI (vendor-default variant). Chain: lab root CA (10 y) -> site intermediate CA (90 d) -> leaf (1 h).
+# Workloads are only ever issued from an INTERMEDIATE; the root signs intermediates and nothing else.
+# Variant "customer brings own CA": the ClusterIssuer customer-site-ca uses an intermediate signed by
+# the customer's offline root (scripts/customer-ca.sh); switch with tls.issuer in site Git.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata: {name: ccl-selfsigned}
+spec: {selfSigned: {}}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: ccl-root-ca, namespace: cert-manager}
+spec:
+  isCA: true
+  commonName: Grid Control Centre Lab Root CA
+  subject: {organizations: [ccl-lab]}
+  secretName: ccl-root-ca
+  duration: 87600h        # 10 years
+  privateKey: {algorithm: ECDSA, size: 384}
+  issuerRef: {name: ccl-selfsigned, kind: ClusterIssuer}
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata: {name: ccl-root-ca}
+spec: {ca: {secretName: ccl-root-ca}}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: ccl-site-intermediate, namespace: cert-manager}
+spec:
+  isCA: true
+  commonName: Grid Control Centre Lab Site Intermediate CA
+  subject: {organizations: [ccl-lab], organizationalUnits: [site-lab]}
+  secretName: ccl-site-intermediate
+  duration: 2160h         # 90 days
+  renewBefore: 360h       # 15 days
+  privateKey: {algorithm: ECDSA, size: 256}
+  issuerRef: {name: ccl-root-ca, kind: ClusterIssuer}
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata: {name: ccl-site-ca}
+spec: {ca: {secretName: ccl-site-intermediate}}
+---
+# Customer-provided intermediate (secret created by scripts/customer-ca.sh; not Ready until then)
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata: {name: customer-site-ca}
+spec: {ca: {secretName: customer-site-intermediate}}
