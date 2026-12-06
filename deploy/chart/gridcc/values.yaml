@@ -30,6 +30,8 @@ flisr:
 # Milestone 6: IEC 62443 zones and conduits (default-deny + explicit conduits)
 zones:
   enforce: false
+  operatorNetworks: [172.16.0.0/12]   # operator workstations / NodePort traffic (the kind node network)
+  nodeNetworks: [172.16.0.0/12]       # kubelet probes come from the node IP
 
 # Milestone 4: hardening (PSA "restricted", non-root, read-only root FS, no capabilities)
 hardening:

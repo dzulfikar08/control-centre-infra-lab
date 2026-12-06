@@ -1,0 +1,132 @@
+{{- /*
+IEC 62443 zones and conduits as Kubernetes NetworkPolicies.
+Every zone namespace: default deny (ingress + egress) + DNS. Then one allow-pair per conduit:
+  C1 control -> field     IEC 104      scada-fe  -> gridsim   :2404-2406
+  C2 dmz     -> control   HTTP read    hmi       -> scada-fe  :8080
+  C3 enterprise/operator LAN -> dmz    clients   -> hmi       :8080
+  internal (control zone): fe/gridapps -> historian :5432, gridapps -> fe :8081, fe -> fe :8081
+Nothing may initiate a connection from field, and nothing outside the control zone reaches the historian
+or the command port.
+*/ -}}
+{{- if .Values.zones.enforce }}
+{{- $v := .Values }}
+{{- range $zone, $ns := $v.namespaces }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: zone-default-deny, namespace: {{ $ns }}, labels: {ccl/zone: {{ $zone }}}}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}, podSelector: {matchLabels: {k8s-app: kube-dns}}}]
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+{{- end }}
+---
+# C1 control -> field (IEC 104): egress side
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: conduit-c1-iec104-out, namespace: {{ $v.namespaces.control }}}
+spec:
+  podSelector: {matchLabels: {app: scada-fe}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {ccl/zone: field}}, podSelector: {matchLabels: {ccl/role: rtu}}}]
+      ports: [{protocol: TCP, port: 2404, endPort: 2406}]
+---
+# C1 control -> field (IEC 104): ingress side
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: conduit-c1-iec104-in, namespace: {{ $v.namespaces.field }}}
+spec:
+  podSelector: {matchLabels: {ccl/role: rtu}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {ccl/zone: control}}, podSelector: {matchLabels: {app: scada-fe}}}]
+      ports: [{protocol: TCP, port: 2404, endPort: 2406}]
+---
+# C2 dmz -> control (read-only API): egress side
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: conduit-c2-read-out, namespace: {{ $v.namespaces.dmz }}}
+spec:
+  podSelector: {matchLabels: {app: hmi}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {ccl/zone: control}}, podSelector: {matchLabels: {app: scada-fe}}}]
+      ports: [{protocol: TCP, port: 8080}]
+---
+# C2 dmz -> control (read-only API): ingress side, port 8080 only (the command port 8081 is not in the conduit)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: conduit-c2-read-in, namespace: {{ $v.namespaces.control }}}
+spec:
+  podSelector: {matchLabels: {app: scada-fe}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{namespaceSelector: {matchLabels: {ccl/zone: dmz}}, podSelector: {matchLabels: {app: hmi}}}]
+      ports: [{protocol: TCP, port: 8080}]
+---
+# C3 enterprise + operator LAN -> dmz (HMI web): ingress side
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: conduit-c3-web-in, namespace: {{ $v.namespaces.dmz }}}
+spec:
+  podSelector: {matchLabels: {app: hmi}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {ccl/zone: enterprise}}
+        {{- range $v.zones.operatorNetworks }}
+        - ipBlock: {cidr: {{ . }}}
+        {{- end }}
+      ports: [{protocol: TCP, port: 8080}]
+---
+# C3 enterprise -> dmz: egress side
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: conduit-c3-web-out, namespace: {{ $v.namespaces.enterprise }}}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to: [{namespaceSelector: {matchLabels: {ccl/zone: dmz}}, podSelector: {matchLabels: {app: hmi}}}]
+      ports: [{protocol: TCP, port: 8080}]
+---
+# Control zone internal flows
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: control-historian-in, namespace: {{ $v.namespaces.control }}}
+spec:
+  podSelector: {matchLabels: {app: historian}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchExpressions: [{key: app, operator: In, values: [scada-fe, gridapps]}]}}]
+      ports: [{protocol: TCP, port: 5432}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: control-command-in, namespace: {{ $v.namespaces.control }}}
+spec:
+  podSelector: {matchLabels: {app: scada-fe}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {matchExpressions: [{key: app, operator: In, values: [scada-fe, gridapps]}]}}]
+      ports: [{protocol: TCP, port: 8081}]
+    {{- range $v.zones.nodeNetworks }}
+    - from: [{ipBlock: {cidr: {{ . }}}}]     # kubelet health probes come from the node
+      ports: [{protocol: TCP, port: 8080}]
+    {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: control-internal-out, namespace: {{ $v.namespaces.control }}}
+spec:
+  podSelector: {matchExpressions: [{key: app, operator: In, values: [scada-fe, gridapps]}]}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app: historian}}}]
+      ports: [{protocol: TCP, port: 5432}]
+    - to: [{podSelector: {matchLabels: {app: scada-fe}}}]
+      ports: [{protocol: TCP, port: 8081}]
+{{- end }}

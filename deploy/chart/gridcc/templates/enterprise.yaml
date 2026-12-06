@@ -1,0 +1,22 @@
+# Enterprise zone: an office client (e.g. reporting, planners). Only used to prove the zone model.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: enterprise-client
+  namespace: {{ .Values.namespaces.enterprise }}
+  labels:
+    app: enterprise-client
+    {{- include "gridcc.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: enterprise-client}}
+  template:
+    metadata: {labels: {app: enterprise-client}}
+    spec:
+      {{- include "gridcc.podSecurity" . | nindent 6 }}
+      containers:
+        - name: client
+          image: {{ include "gridcc.image" . }}
+          command: [python, -c, "import time\nwhile True: time.sleep(3600)"]
+          resources: {requests: {cpu: 5m, memory: 16Mi}, limits: {memory: 64Mi}}
+          {{- include "gridcc.containerSecurity" . | nindent 10 }}

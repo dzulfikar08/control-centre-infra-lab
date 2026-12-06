@@ -54,3 +54,7 @@ failback: ## M1: unfreeze MAIN and hand leadership back to it
 	scripts/failback.sh
 
 .PHONY: help tools cluster up down stop start status install-manual hmi fault repair reset-grid baddata failover failback
+
+## --- M6 zones -------------------------------------------------------------------
+test-zones: ## M6: prove allowed conduits work and forbidden flows are blocked
+	scripts/test-zones.sh
