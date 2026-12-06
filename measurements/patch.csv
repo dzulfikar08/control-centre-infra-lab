@@ -1,0 +1,4 @@
+date,name,value,unit,note
+2026-12-07T02:45:12+07:00,cve_known_to_patched_s_INVALID,79.1,s,NOT patched: release rebuilt the image without the fix (see failed_attempt_v5)
+2026-12-07T02:45:34+07:00,failed_attempt_v5,1,count,release step rebuilt the image without the patch; post-deploy scan caught 7 fixable HIGH still running
+2026-12-07T02:46:42+07:00,cve_known_to_patched_s,67.3,s,scan -> rebuild -> gate -> GitOps rollout -> verify (v5 -> v6)

@@ -85,3 +85,13 @@ kubevirt: ## M2: install KubeVirt + CDI (images from the site registry)
 
 migrate-vm: ## M2: cold-migrate legacy-app-01 from KVM into KubeVirt (timed)
 	scripts/migrate-vm.sh
+
+## --- M7 patch & upgrade ---------------------------------------------------------
+upgrade: ## M7: GitOps upgrade to TAG under a 0.25 s HMI probe (TAG=v7 LABEL=run)
+	scripts/upgrade-measure.sh $${TAG:-v7} $${LABEL:-run}
+
+scan: ## M7: offline Trivy scan of the image running at the site
+	scripts/trivy-scan.sh $$(kubectl -n ccl-control get deploy scada-fe-main -o jsonpath='{.spec.template.spec.containers[0].image}' | sed 's#ccl-registry:5000#localhost:5001#') running
+
+patch: ## M7: CVE -> patched pipeline (FROM=v6 TAG=v7)
+	FROM=$${FROM:-v6} TAG=$${TAG:-v7} scripts/patch-cve.sh

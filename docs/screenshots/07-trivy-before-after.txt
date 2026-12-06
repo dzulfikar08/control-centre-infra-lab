@@ -1,0 +1,22 @@
+$ python3 tools/trivy_summary.py /tmp/trivy-v4-before.json
+image: localhost:5001/ccl/app:v4   os: 13.8
+all findings      CRITICAL:0  HIGH:54  MEDIUM:87  LOW:90  UNKNOWN:11
+fixable findings  CRITICAL:0  HIGH:7  MEDIUM:23  LOW:18  UNKNOWN:0
+  HIGH     CVE-2026-107494      libssl3t64             3.5.9-1~deb13u1 -> 3.5.10-1~deb13u1  (debian)
+  HIGH     CVE-2026-107494      openssl                3.5.9-1~deb13u1 -> 3.5.10-1~deb13u1  (debian)
+  HIGH     CVE-2026-107494      openssl-provider-legacy 3.5.9-1~deb13u1 -> 3.5.10-1~deb13u1  (debian)
+  HIGH     CVE-2026-124709      libssl3t64             3.5.9-1~deb13u1 -> 3.5.10-1~deb13u1  (debian)
+  HIGH     CVE-2026-124709      openssl                3.5.9-1~deb13u1 -> 3.5.10-1~deb13u1  (debian)
+  HIGH     CVE-2026-124709      openssl-provider-legacy 3.5.9-1~deb13u1 -> 3.5.10-1~deb13u1  (debian)
+  HIGH     CVE-2026-124851      libzstd1               1.5.7+dfsg-1 -> 1.5.7+dfsg-1+deb13u1  (debian)
+SUMMARY critical_high_fixable=7 critical_high_total=54 total=242
+$ python3 tools/trivy_summary.py /tmp/trivy-v6-running.json
+image: localhost:5001/ccl/app:v6   os: 13.8
+all findings      CRITICAL:0  HIGH:47  MEDIUM:69  LOW:73  UNKNOWN:11
+fixable findings  CRITICAL:0  HIGH:0  MEDIUM:5  LOW:1  UNKNOWN:0
+SUMMARY critical_high_fixable=0 critical_high_total=47 total=200
+# the failed first attempt (v5): the release step rebuilt the image WITHOUT the patch - caught after deploy:
+$ python3 tools/trivy_summary.py /tmp/trivy-v5-running.json | grep -E 'image|fixable'
+image: localhost:5001/ccl/app:v5   os: 13.8
+fixable findings  CRITICAL:0  HIGH:7  MEDIUM:23  LOW:18  UNKNOWN:0
+SUMMARY critical_high_fixable=7 critical_high_total=54 total=242
