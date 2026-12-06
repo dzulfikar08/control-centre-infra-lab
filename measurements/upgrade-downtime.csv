@@ -1,0 +1,10 @@
+date,name,value,unit,note
+2026-12-07T02:42:51+07:00,naive-hmi_failed_requests,10,count,223 probes @0.25 s
+2026-12-07T02:42:51+07:00,naive-longest_gap_s,6.0,s,
+2026-12-07T02:42:51+07:00,naive-max_data_age_s,7.4,s,
+2026-12-07T02:42:51+07:00,transition-hmi_failed_requests,3,count,1597 probes @0.25 s
+2026-12-07T02:42:51+07:00,transition-longest_gap_s,0.8,s,
+2026-12-07T02:42:51+07:00,transition-max_data_age_s,1.6,s,
+2026-12-07T02:42:51+07:00,improved-hmi_failed_requests,0,count,496 probes @0.25 s
+2026-12-07T02:42:51+07:00,improved-longest_gap_s,0,s,
+2026-12-07T02:42:51+07:00,improved-max_data_age_s,2.3,s,

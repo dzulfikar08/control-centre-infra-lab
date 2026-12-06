@@ -3,3 +3,5 @@ date,name,value,unit,note
 2026-12-07T00:26:04+07:00,commit_to_running_s,95.8,s,Argo CD poll 30 s + rolling update (v3)
 2026-12-07T02:28:15+07:00,operator_actions,2,count,import image + one-line commit
 2026-12-07T02:28:15+07:00,commit_to_running_s,33.5,s,Argo CD poll 30 s + rolling update (v2)
+2026-12-07T02:42:21+07:00,operator_actions,2,count,import image + one-line commit
+2026-12-07T02:42:21+07:00,commit_to_running_s,96.3,s,Argo CD poll 30 s + rolling update (v4)

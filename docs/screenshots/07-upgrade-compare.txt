@@ -1,0 +1,18 @@
+# Rolling upgrade of the whole control centre via GitOps, HMI probed every 0.25 s (tools/upgrade_probe.py)
+
+                                                naive transit. improved
+hmi_failed_requests                                10        3        0
+longest_gap_s                                     6.0      0.8        0
+max_data_age_s                                    7.4      1.6      2.3
+
+naive     : chart as in M3 - Argo restarts both front-ends at once, field simulator restarted too,
+            pods exit instantly on SIGTERM (HTTP 502, timeouts, connection reset)
+transition: sync waves (backup FE -> main FE -> apps -> HMI), field not part of the release,
+            but the OLD pods still have the old shutdown code
+improved  : + leader hands over the lock on SIGTERM, 5 s shutdown grace on FE and HMI (old AND new pods)
+
+# commit -> all running: naive 33.5 s, improved 96.3 s (waves serialise the rollout: safer, slower)
+
+# historian events during the improved upgrade (leadership moved twice, 0 failed HMI requests):
+19:41:59  scada-fe-backup-5d665d67c4-4f9m6 (site backup) became SCADA leader
+19:41:48  scada-fe-main-667bfdbf6b-f4jwc (site main) became SCADA leader

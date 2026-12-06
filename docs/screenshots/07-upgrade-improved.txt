@@ -1,0 +1,4 @@
+probes: 496 over 124 s (every 0.25 s)
+HMI request failures: 0 (0.0 %), longest unavailable window: 0.0 s
+SCADA data age: max 2.3 s; probes with data older than 3 s: 0
+versions seen (hmi, front-end): v3/v3 -> v3/v4 -> v4/v4 -> v3/v4 -> v4/v4 -> v3/v4 -> v4/v4 -> v3/v4

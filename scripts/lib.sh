@@ -27,7 +27,8 @@ wait_hmi_data() {  # wait until the HMI shows fresh data from all RTUs (via scri
 wait_version() {  # wait until every gridcc workload runs image tag $1 and is ready
   local tag=$1 limit=${2:-600} t0=$(date +%s)
   while true; do
-    local bad=$(for ns in ccl-field ccl-control ccl-dmz; do kubectl -n $ns get pods -o jsonpath='{range .items[*]}{.spec.containers[0].image}{" "}{.status.containerStatuses[0].ready}{" "}{.metadata.deletionTimestamp}{"\n"}{end}'; done | grep 'ccl/app' | grep -vc ":$tag true $")
+    local bad=$(for ns in ccl-control ccl-dmz ccl-enterprise; do   # field devices are not part of the release
+      kubectl -n $ns get pods -o jsonpath='{range .items[*]}{.spec.containers[0].image}{" "}{.status.containerStatuses[0].ready}{" "}{.metadata.deletionTimestamp}{"\n"}{end}'; done | grep 'ccl/app' | grep -vc ":$tag true $")
     [ "$bad" = 0 ] && { echo "  all workloads on $tag and ready"; return 0; }
     [ $(( $(date +%s) - t0 )) -gt "$limit" ] && { echo "timeout waiting for $tag"; return 1; }
     sleep 1
