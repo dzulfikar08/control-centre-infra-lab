@@ -10,3 +10,18 @@ hardening:
 tls:
   enabled: true          # M5: mTLS front-end/apps <-> historian, cert auth only, 1 h certificates
   issuer: customer-site-ca   # customer brings own CA (naive one-step switch)
+  trustBundle: |   # phase 0: trust-bundle mechanism on, current root only
+    -----BEGIN CERTIFICATE-----
+    MIICGjCCAaCgAwIBAgIUSUmPfoyHUZHFbIVRUUSKn48kLLAwCgYIKoZIzj0EAwMw
+    PDEYMBYGA1UECgwPRXhhbXBsZSBVdGlsaXR5MSAwHgYDVQQDDBdFeGFtcGxlIFV0
+    aWxpdHkgUm9vdCBDQTAeFw0yNjEyMDYxODMxNTBaFw00NjEyMDExODMxNTBaMDwx
+    GDAWBgNVBAoMD0V4YW1wbGUgVXRpbGl0eTEgMB4GA1UEAwwXRXhhbXBsZSBVdGls
+    aXR5IFJvb3QgQ0EwdjAQBgcqhkjOPQIBBgUrgQQAIgNiAATIGJCB5pIQWAI/PKpw
+    MA9euI9GqZ48i2VL/060Z3j6Vk2zmC0W3MuXQjwuILidL0MZoHnoCWIYikwGsDxQ
+    0iiDGdeaLdsvGA0X39mxOCPFL3uNQmogz5sXHD/dZ5FBlomjYzBhMB0GA1UdDgQW
+    BBSKJgxeYKLm5ydfwrlgf4pQllcCuDAfBgNVHSMEGDAWgBSKJgxeYKLm5ydfwrlg
+    f4pQllcCuDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBBjAKBggqhkjO
+    PQQDAwNoADBlAjEAp34H1XhQxojr1GM7+7mjoqQaKPtoMflzQzFQVc0JuvdtWtz0
+    9xwlDvQS2hfvj6ugAjBat0H31UP75/X6ZIrKP+AQZ+2KfSSsvE8axC6D2urRxl9V
+    0l9EG/g1bfcWOq5gekM=
+    -----END CERTIFICATE-----

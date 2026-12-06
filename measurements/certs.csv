@@ -3,3 +3,5 @@ date,name,value,unit,note
 2026-12-07T01:31:10+07:00,rotation_probe_failures,0,count,across 2 forced (cmctl renew) + 1 natural renewal of all 3 certs
 2026-12-07T01:31:10+07:00,secret_to_pod_s,45,s,cert-manager issue (1 s) -> kubelet updates the mounted secret (45-47 s) -> Postgres reload
 2026-12-07T01:31:10+07:00,passwords_in_cluster,0,count,historian accepts only client certificates
+2026-12-07T01:38:57+07:00,ca_switch_naive_failed_probes,12,count,issuer switched in one step: server and clients trust different roots until kubelet syncs every pod
+2026-12-07T01:39:13+07:00,ca_switch_naive_window_s,26.4,s,first to last failed probe
