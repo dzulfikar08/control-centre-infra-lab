@@ -5,3 +5,4 @@ date,name,value,unit,note
 2026-12-07T01:31:10+07:00,passwords_in_cluster,0,count,historian accepts only client certificates
 2026-12-07T01:38:57+07:00,ca_switch_naive_failed_probes,12,count,issuer switched in one step: server and clients trust different roots until kubelet syncs every pod
 2026-12-07T01:39:13+07:00,ca_switch_naive_window_s,26.4,s,first to last failed probe
+2026-12-07T01:43:41+07:00,ca_switch_two_phase_failed_probes,0,count,201 probes: phase 1 trust both roots (68 s to reach all pods), phase 2 switch issuer
