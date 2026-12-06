@@ -8,19 +8,7 @@ hardening:
   enabled: true          # M4: non-root, read-only root FS, no capabilities, seccomp, no SA token
   podSecurityLevel: restricted
 tls:
-  enabled: true
-  issuer: ccl-site-ca
-  trustBundle: |   # phase 3: old (customer) root removed after the change
-    -----BEGIN CERTIFICATE-----
-    MIIB+jCCAX+gAwIBAgIUH2vyPFk4LSpRG1G/BMCTqZy8DDcwCgYIKoZIzj0EAwMw
-    PDEQMA4GA1UEChMHY2NsLWxhYjEoMCYGA1UEAxMfR3JpZCBDb250cm9sIENlbnRy
-    ZSBMYWIgUm9vdCBDQTAeFw0yNjEyMDYxNzUxNThaFw0zNjEyMDMxNzUxNThaMDwx
-    EDAOBgNVBAoTB2NjbC1sYWIxKDAmBgNVBAMTH0dyaWQgQ29udHJvbCBDZW50cmUg
-    TGFiIFJvb3QgQ0EwdjAQBgcqhkjOPQIBBgUrgQQAIgNiAART2cOVguy/1dFPQUF0
-    KLSX2Ah8VsPLNHAsG/Mn8oI1M240tEy/XCDuO8UoR9scN+hRdeae70TWQKTeisC1
-    A5q2VpYmU43pkc8VB216KO/Z5Z6D7YAWKs//+EyW4XxrAO+jQjBAMA4GA1UdDwEB
-    /wQEAwICpDAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQWBBSaNykaVIFD8SRF4MIO
-    BEdmSVEnajAKBggqhkjOPQQDAwNpADBmAjEA2oj1WkmOeBvGhFSRvrQAn0WkuMNL
-    /1USpztzL7rBsgwukTHFPWjdQvzsyKypUvLoAjEA0kLHBRM8bQi/HqU9iyTxkjk2
-    wN+3RvsEHJTlhlrPsc+UOFeEBo9Pbp/wGIAIHe+f
-    -----END CERTIFICATE-----
+  enabled: true          # M5: mTLS front-end/apps <-> historian, cert auth only, 1 h certificates
+  issuer: ccl-site-ca    # customer-site-ca = "customer brings own CA" (scripts/customer-ca.sh)
+  # trustBundle: |       # used during a CA change (scripts/ca-switch.sh); a production site keeps it
+  #   <root PEMs>        # permanently, with roots generated offline (docs/05)

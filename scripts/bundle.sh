@@ -22,6 +22,6 @@ kubectl kustomize deploy/platform/argocd > $B/argocd.yaml
 [ -d deploy/platform/cert-manager ] && cp deploy/platform/cert-manager/*.yaml $B/ 2>/dev/null || true
 helm package -d $B deploy/chart/gridcc >/dev/null
 git bundle create $B/gridcc.gitbundle main 2>/dev/null
-cp deploy/gitops/application.yaml versions.env $B/
+cp deploy/gitops/application*.yaml versions.env $B/
 (cd $B && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS)
 echo "bundle: $(du -sh $B | cut -f1), $(wc -l < $B/images.txt) images, built in $(( $(date +%s) - t0 )) s"

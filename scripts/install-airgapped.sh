@@ -12,8 +12,10 @@ step "Install Argo CD"                        bash -c "kubectl create namespace 
 if [ -f $B/cert-manager.yaml ]; then
 step "Install cert-manager"                   bash -c "kubectl apply --server-side -f $B/cert-manager.yaml >/dev/null && for d in cert-manager cert-manager-webhook cert-manager-cainjector; do kubectl -n cert-manager rollout status deploy/\$d --timeout=300s; done"
 fi
+if ! grep -A1 "^tls:" deploy/gitops/site-lab.yaml | grep -q "enabled: true"; then
 step "Bootstrap secret (historian)"           bash -c "kubectl create ns ccl-control --dry-run=client -o yaml | kubectl apply -f - >/dev/null; kubectl -n ccl-control get secret historian-auth >/dev/null 2>&1 || kubectl -n ccl-control create secret generic historian-auth --from-literal=password=\$(openssl rand -hex 16)"
-step "Create the Argo CD Application"         kubectl apply -f $B/application.yaml
+fi
+step "Create the Argo CD Applications"        kubectl apply -f $B/application.yaml -f $B/application-pki.yaml
 step "Wait: Argo CD syncs, HMI shows live data" wait_hmi_data 600
 T=$(elapsed)
 echo; echo "AIR-GAPPED GITOPS INSTALL DONE: 1 operator command ($STEP_N automated steps), $T s"
