@@ -9,15 +9,16 @@ B=bundle; mkdir -p $B/images
 t0=$(date +%s)
 scripts/images.sh > $B/images.txt
 while read -r img; do
-  f=$B/images/$(echo "$img" | tr '/:' '__').tar
-  [ -s "$f" ] && continue
+  # OCI image layout per image: keeps layer media types (a docker-archive tarball does not; an
+  # uncompressed upstream layer then gets labelled gzip and fails to unpack on the node)
+  d=$B/images/$(echo "$img" | tr '/:' '__')
+  [ -f "$d/index.json" ] && continue
   case $img in
     ccl-registry:5000/*) src=localhost:5001/${img#ccl-registry:5000/} ;;   # built here
-    *) src=$img                                                           # upstream, fully qualified
-       crane manifest "localhost:5001/$img" >/dev/null 2>&1 && src=localhost:5001/$img ;;   # already mirrored: same content
+    *) src=$img ;;                                                        # upstream, fully qualified
   esac
   echo "  pull $src"
-  crane pull --platform linux/amd64 "$src" "$f"
+  crane pull --format oci --platform linux/amd64 "$src" "$d"
 done < $B/images.txt
 kubectl kustomize deploy/platform/argocd > $B/argocd.yaml
 [ -d deploy/platform/cert-manager ] && cp deploy/platform/cert-manager/*.yaml $B/ 2>/dev/null || true
