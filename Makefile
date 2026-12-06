@@ -58,3 +58,10 @@ failback: ## M1: unfreeze MAIN and hand leadership back to it
 ## --- M6 zones -------------------------------------------------------------------
 test-zones: ## M6: prove allowed conduits work and forbidden flows are blocked
 	scripts/test-zones.sh
+
+## --- M4 hardening ---------------------------------------------------------------
+harden: ## M4: CIS remediation on the kind nodes (also run by `make up`)
+	scripts/harden-platform.sh
+
+kube-bench: ## M4: CIS Kubernetes Benchmark scan (LABEL=check)
+	scripts/kube-bench.sh $${LABEL:-check}

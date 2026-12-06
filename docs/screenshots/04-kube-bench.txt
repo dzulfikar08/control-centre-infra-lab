@@ -1,0 +1,13 @@
+$ grep -E 'FAIL|WARN' measurements/kube-bench.csv | awk -F, '{printf "%-34s %s\n", $2, $3}'
+before-ccl-control-plane-FAIL      12
+before-ccl-control-plane-WARN      56
+before-ccl-worker-FAIL             2
+before-ccl-worker-WARN             6
+after-ccl-control-plane-FAIL       2
+after-ccl-control-plane-WARN       55
+after-ccl-worker-FAIL              0
+after-ccl-worker-WARN              6
+# FAILs remaining after remediation (accepted exceptions, see docs/04):
+$ grep -h '\[FAIL\]' measurements/kube-bench-after-*.txt
+[FAIL] 1.1.12 Ensure that the etcd data directory ownership is set to etcd:etcd (Automated)
+[FAIL] 1.2.5 Ensure that the --kubelet-certificate-authority argument is set as appropriate (Automated)

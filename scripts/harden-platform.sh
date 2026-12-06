@@ -29,9 +29,11 @@ open(path, "w").write(yaml.safe_dump(m, sort_keys=False))
 PY
   if ! docker exec $CP cmp -s /etc/kubernetes/manifests/$comp.yaml - < "$T/$comp.yaml"; then
     docker cp "$T/$comp.yaml" $CP:/etc/kubernetes/manifests/$comp.yaml
+    docker exec $CP sh -c "chown root:root /etc/kubernetes/manifests/$comp.yaml && chmod 600 /etc/kubernetes/manifests/$comp.yaml"
     echo "  patched $comp: $*"
   fi
 }
+docker exec $CP sh -c "chown root:root /etc/kubernetes/manifests/*.yaml /etc/kubernetes/audit/policy.yaml && chmod 600 /etc/kubernetes/manifests/*.yaml /etc/kubernetes/audit/policy.yaml"   # docker cp keeps the host uid
 echo "control plane:"
 patch_manifest kube-apiserver --profiling=false --audit-log-path=/var/log/kubernetes/audit/audit.log \
   --audit-log-maxage=30 --audit-log-maxbackup=10 --audit-log-maxsize=100 \

@@ -1,0 +1,24 @@
+$ kubectl get ns -l ccl/zone -L pod-security.kubernetes.io/enforce
+NAME             STATUS   AGE   ENFORCE
+ccl-control      Active   11m   restricted
+ccl-dmz          Active   11m   restricted
+ccl-enterprise   Active   11m   restricted
+ccl-field        Active   11m   restricted
+$ kubectl label --dry-run=server --overwrite ns ccl-field ccl-control ccl-dmz ccl-enterprise pod-security.kubernetes.io/enforce=restricted 2>&1
+namespace/ccl-field not labeled (server dry run)
+namespace/ccl-control not labeled (server dry run)
+namespace/ccl-dmz not labeled (server dry run)
+namespace/ccl-enterprise not labeled (server dry run)
+$ kubectl -n ccl-control exec deploy/scada-fe-main -- id
+uid=10001(app) gid=10001 groups=10001
+$ kubectl -n ccl-control exec historian-0 -- sh -c 'id; touch /usr/bin/written-by-attacker && echo ROOT FS IS WRITABLE'
+touch: /usr/bin/written-by-attacker: Read-only file system
+uid=70(postgres) gid=70(postgres) groups=70(postgres)
+command terminated with exit code 1
+$ kubectl -n ccl-control get pod -l app=scada-fe -o jsonpath='{.items[0].spec.containers[0].securityContext}{"\n"}'
+{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},"readOnlyRootFilesystem":true}
+$ kubectl -n ccl-dmz exec deploy/hmi -- ls /var/run/secrets/kubernetes.io/serviceaccount
+ls: cannot access '/var/run/secrets/kubernetes.io/serviceaccount': No such file or directory
+command terminated with exit code 2
+$ kubectl -n ccl-dmz run privileged-test --image=ccl-registry:5000/ccl/app:v1 --privileged --restart=Never --command -- sleep 1
+Error from server (Forbidden): pods "privileged-test" is forbidden: violates PodSecurity "restricted:latest": privileged (container "privileged-test" must not set securityContext.privileged=true), allowPrivilegeEscalation != false (container "privileged-test" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container "privileged-test" must set securityContext.capabilities.drop=["ALL"]), runAsNonRoot != true (pod or container "privileged-test" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container "privileged-test" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")
