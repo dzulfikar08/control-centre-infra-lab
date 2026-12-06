@@ -1,0 +1,10 @@
+$ kubectl -n ccl-control exec historian-0 -- psql -U scada -h /var/run/postgresql -c "select a.usename, a.application_name, s.ssl, s.version, s.client_dn from pg_stat_ssl s join pg_stat_activity a using(pid) where a.usename is not null and a.client_addr is not null"
+ usename |         application_name         | ssl | version | client_dn 
+---------+----------------------------------+-----+---------+-----------
+ scada   | scada-fe-backup-667bdd6b68-6gh99 | f   |         | 
+ scada   | scada-fe-main-d6b8c6479-9tc59    | f   |         | 
+ scada   | gridapps-686dd875f-w2dkh         | f   |         | 
+(3 rows)
+
+$ kubectl -n ccl-control get secret historian-auth -o jsonpath='{.data.password}' | wc -c | xargs echo 'shared password bytes in a Secret (base64):'
+shared password bytes in a Secret (base64): 44

@@ -1,0 +1,48 @@
+{{- if .Values.tls.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: historian-pgconf, namespace: {{ .Values.namespaces.control }}}
+data:
+  pg_hba.conf: |
+    # local socket inside the pod only (probes, init); over the network: TLS + client certificate, nothing else
+    local     all all              trust
+    hostssl   all all 0.0.0.0/0    cert
+    host      all all 0.0.0.0/0    reject
+  grants.sql: |
+    CREATE TABLE IF NOT EXISTS points_latest(ca int, ioa int, name text, kind text, value double precision, ts timestamptz, PRIMARY KEY(ca, ioa));
+    CREATE TABLE IF NOT EXISTS measurements(ts timestamptz NOT NULL, name text, value double precision, writer text);
+    CREATE TABLE IF NOT EXISTS alarms(id bigserial PRIMARY KEY, key text, ts timestamptz DEFAULT now(), severity text, text text, active bool DEFAULT true, cleared timestamptz);
+    CREATE TABLE IF NOT EXISTS events(id bigserial PRIMARY KEY, ts timestamptz DEFAULT now(), source text, text text);
+    CREATE TABLE IF NOT EXISTS ems_results(kind text PRIMARY KEY, ts timestamptz, result jsonb);
+    CREATE TABLE IF NOT EXISTS leader(id int PRIMARY KEY, pod text, ip text, site text, version text, since timestamptz, heartbeat timestamptz, rtus jsonb);
+    DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'gridapps') THEN CREATE ROLE gridapps LOGIN; END IF; END $$;
+    -- least privilege: the network applications read SCADA data and write only their results and events
+    GRANT CONNECT ON DATABASE scada TO gridapps;
+    GRANT SELECT ON points_latest, measurements, alarms, leader TO gridapps;
+    GRANT SELECT, INSERT, UPDATE ON ems_results TO gridapps;
+    GRANT SELECT, INSERT ON events TO gridapps;
+    GRANT USAGE ON SEQUENCE events_id_seq TO gridapps;
+  start.sh: |
+    #!/bin/sh
+    # Postgres with TLS from cert-manager. Reloads (no restart) when the certificate on disk changes.
+    TLS=/etc/ccl/tls
+    docker-entrypoint.sh postgres -c ssl=on -c ssl_min_protocol_version=TLSv1.3 \
+      -c ssl_cert_file=$TLS/tls.crt -c ssl_key_file=$TLS/tls.key -c ssl_ca_file=$TLS/ca.crt \
+      -c hba_file=/etc/ccl/pg/pg_hba.conf -c log_connections=off \
+      -c tcp_keepalives_idle=3 -c tcp_keepalives_interval=2 -c tcp_keepalives_count=3 -c tcp_user_timeout=8000 &
+    PG=$!
+    trap 'kill -TERM $PG; wait $PG; exit 0' TERM INT
+    until pg_isready -q -h /var/run/postgresql -U scada; do sleep 1; done
+    psql -q -v ON_ERROR_STOP=1 -h /var/run/postgresql -U scada -d scada -f /etc/ccl/pg/grants.sql && echo "historian: schema + grants applied"
+    last=$(md5sum < $TLS/tls.crt)
+    while kill -0 $PG 2>/dev/null; do
+      sleep 5
+      now=$(md5sum < $TLS/tls.crt)
+      if [ "$now" != "$last" ]; then
+        psql -q -h /var/run/postgresql -U scada -d scada -c "SELECT pg_reload_conf()" >/dev/null && \
+          echo "historian: $(date -u +%T) TLS certificate changed on disk -> configuration reloaded (no restart)"
+        last=$now
+      fi
+    done
+    wait $PG
+{{- end }}

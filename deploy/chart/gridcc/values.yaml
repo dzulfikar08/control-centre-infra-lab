@@ -41,3 +41,6 @@ hardening:
 # Milestone 5: TLS between front-end and historian (cert-manager), see docs/05
 tls:
   enabled: false
+  issuer: ccl-site-ca          # ClusterIssuer: ccl-site-ca (vendor PKI) | customer-site-ca (customer brings own CA)
+  duration: 1h                 # deliberately short: renewal happens all the time, so it is always tested
+  renewBefore: 30m

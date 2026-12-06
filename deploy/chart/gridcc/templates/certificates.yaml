@@ -1,0 +1,24 @@
+{{- if .Values.tls.enabled }}
+{{- $ns := .Values.namespaces.control }}
+{{- $t := .Values.tls }}
+{{- range $c := list (dict "name" "historian-tls" "cn" "historian" "dns" (list "historian" (printf "historian.%s.svc" $ns) (printf "historian.%s.svc.cluster.local" $ns)) "usage" "server auth")
+                    (dict "name" "scada-fe-db-tls" "cn" "scada" "dns" (list) "usage" "client auth")
+                    (dict "name" "gridapps-db-tls" "cn" "gridapps" "dns" (list) "usage" "client auth") }}
+---
+# {{ $c.usage }} certificate, {{ $t.duration }} lifetime, renewed {{ $t.renewBefore }} before expiry, new key every time
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: {{ $c.name }}, namespace: {{ $ns }}}
+spec:
+  secretName: {{ $c.name }}
+  commonName: {{ $c.cn }}
+  {{- with $c.dns }}
+  dnsNames: {{ toJson . }}
+  {{- end }}
+  usages: [digital signature, key encipherment, {{ $c.usage }}]
+  duration: {{ $t.duration }}
+  renewBefore: {{ $t.renewBefore }}
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  issuerRef: {name: {{ $t.issuer }}, kind: ClusterIssuer}
+{{- end }}
+{{- end }}

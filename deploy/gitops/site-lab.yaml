@@ -7,3 +7,6 @@ zones:
 hardening:
   enabled: true          # M4: non-root, read-only root FS, no capabilities, seccomp, no SA token
   podSecurityLevel: restricted
+tls:
+  enabled: true          # M5: mTLS front-end/apps <-> historian, cert auth only, 1 h certificates
+  issuer: ccl-site-ca
