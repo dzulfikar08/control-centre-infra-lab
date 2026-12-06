@@ -1,0 +1,38 @@
+{{- $ns := .Values.namespaces.field }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gridsim
+  namespace: {{ $ns }}
+  labels:
+    app: gridsim
+    {{- include "gridcc.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: gridsim}}
+  template:
+    metadata: {labels: {app: gridsim, ccl/role: rtu}}
+    spec:
+      nodeSelector: {ccl/site: {{ .Values.coreSite }}}
+      tolerations: [{key: node-role.kubernetes.io/control-plane, effect: NoSchedule}]
+      {{- include "gridcc.podSecurity" . | nindent 6 }}
+      containers:
+        - name: gridsim
+          image: {{ include "gridcc.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [python, -m, ccl.gridsim]
+          ports: [{containerPort: 2404, name: rtu1}, {containerPort: 2405, name: rtu2}, {containerPort: 2406, name: rtu3}]
+          readinessProbe: {exec: {command: [python, -c, "import socket; socket.create_connection(('127.0.0.1', 8080), 1)"]}, periodSeconds: 5}
+          resources: {requests: {cpu: 100m, memory: 200Mi}, limits: {memory: 512Mi}}
+          {{- include "gridcc.containerSecurity" . | nindent 10 }}
+          {{- if .Values.hardening.enabled }}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes: [{name: tmp, emptyDir: {}}]
+          {{- end }}
+{{- range $i, $rtu := list "rtu-sub-hv" "rtu-feeder1" "rtu-feeder2" }}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: {{ $rtu }}, namespace: {{ $ns }}, labels: {ccl/role: rtu}}
+spec: {selector: {app: gridsim}, ports: [{name: iec104, port: 2404, targetPort: {{ add 2404 $i }}}]}
+{{- end }}

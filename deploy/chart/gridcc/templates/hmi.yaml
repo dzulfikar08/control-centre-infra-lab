@@ -1,0 +1,49 @@
+{{- $ns := .Values.namespaces.dmz }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hmi
+  namespace: {{ $ns }}
+  labels:
+    app: hmi
+    {{- include "gridcc.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.hmi.replicas }}
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  selector: {matchLabels: {app: hmi}}
+  template:
+    metadata: {labels: {app: hmi}}
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms: [{matchExpressions: [{key: ccl/site, operator: In, values: {{ .Values.sites | toJson }}}]}]
+      topologySpreadConstraints:
+        - {maxSkew: 1, topologyKey: ccl/site, whenUnsatisfiable: ScheduleAnyway, labelSelector: {matchLabels: {app: hmi}}}
+      {{- include "gridcc.fastEviction" . | nindent 6 }}
+      {{- include "gridcc.podSecurity" . | nindent 6 }}
+      containers:
+        - name: hmi
+          image: {{ include "gridcc.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [python, -m, ccl.hmi]
+          env:
+            - {name: FE_URL, value: "http://scada-fe.{{ .Values.namespaces.control }}.svc:8080"}
+            - {name: SHUTDOWN_GRACE_S, value: {{ .Values.hmi.shutdownGraceSeconds | quote }}}
+          ports: [{containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8080}, periodSeconds: 2}
+          resources: {requests: {cpu: 20m, memory: 48Mi}, limits: {memory: 128Mi}}
+          {{- include "gridcc.containerSecurity" . | nindent 10 }}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: hmi, namespace: {{ $ns }}}
+spec:
+  type: NodePort
+  selector: {app: hmi}
+  ports: [{port: 8080, nodePort: {{ .Values.hmi.nodePort }}}]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: hmi, namespace: {{ $ns }}}
+spec: {minAvailable: 1, selector: {matchLabels: {app: hmi}}}

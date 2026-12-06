@@ -1,0 +1,41 @@
+# Site configuration of the grid control centre. A project would keep one values file per
+# customer site in Git (deploy/gitops/site-*.yaml) and change only that.
+image:
+  repository: ccl-registry:5000/ccl/app
+  tag: v1
+  pullPolicy: IfNotPresent
+postgresImage: docker.io/library/postgres:17.6-alpine
+
+# zone -> namespace. Names are fixed so conduits (NetworkPolicies) can refer to them.
+namespaces:
+  field: ccl-field
+  control: ccl-control
+  dmz: ccl-dmz
+  enterprise: ccl-enterprise
+
+# Control-centre sites (node label ccl/site). One SCADA front-end per site; the first one to take
+# the historian lock leads.
+sites: [main, backup]
+coreSite: core          # where the historian and the field simulator run
+
+scadaFe:
+  leaseSeconds: 6
+hmi:
+  replicas: 2
+  nodePort: 30080
+  shutdownGraceSeconds: 0
+flisr:
+  mode: auto            # auto | advisory
+
+# Milestone 6: IEC 62443 zones and conduits (default-deny + explicit conduits)
+zones:
+  enforce: false
+
+# Milestone 4: hardening (PSA "restricted", non-root, read-only root FS, no capabilities)
+hardening:
+  enabled: false
+  podSecurityLevel: baseline   # PSA label value enforced on the zone namespaces
+
+# Milestone 5: TLS between front-end and historian (cert-manager), see docs/05
+tls:
+  enabled: false

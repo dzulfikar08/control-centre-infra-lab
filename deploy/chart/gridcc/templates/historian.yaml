@@ -1,0 +1,70 @@
+{{- $ns := .Values.namespaces.control }}
+apiVersion: v1
+kind: Service
+metadata: {name: historian, namespace: {{ $ns }}, labels: {app: historian}}
+spec:
+  selector: {app: historian}
+  ports: [{name: pg, port: 5432}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: historian
+  namespace: {{ $ns }}
+  labels:
+    app: historian
+    {{- include "gridcc.labels" . | nindent 4 }}
+spec:
+  serviceName: historian
+  replicas: 1
+  selector: {matchLabels: {app: historian}}
+  template:
+    metadata:
+      labels: {app: historian, ccl/tier: data}
+      {{- if .Values.tls.enabled }}
+      annotations: {ccl/tls: "mutual"}
+      {{- end }}
+    spec:
+      nodeSelector: {ccl/site: {{ .Values.coreSite }}}
+      tolerations: [{key: node-role.kubernetes.io/control-plane, effect: NoSchedule}]
+      {{- include "gridcc.podSecurity" (merge (dict "uid" 70) .) | nindent 6 }}
+      containers:
+        - name: postgres
+          image: {{ .Values.postgresImage }}
+          {{- if .Values.tls.enabled }}
+          command: [/bin/sh, /etc/ccl/pg/start.sh]
+          {{- else }}
+          args: ["-c", "tcp_keepalives_idle=3", "-c", "tcp_keepalives_interval=2", "-c", "tcp_keepalives_count=3", "-c", "tcp_user_timeout=8000"]
+          {{- end }}
+          env:
+            - {name: POSTGRES_USER, value: scada}
+            - {name: POSTGRES_DB, value: scada}
+            {{- if .Values.tls.enabled }}
+            - {name: POSTGRES_HOST_AUTH_METHOD, value: "cert"}
+            - {name: POSTGRES_PASSWORD, value: "unused-cert-auth-only"}
+            {{- else }}
+            - {name: POSTGRES_PASSWORD, valueFrom: {secretKeyRef: {name: historian-auth, key: password}}}
+            {{- end }}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          ports: [{containerPort: 5432}]
+          readinessProbe: {exec: {command: [pg_isready, -h, 127.0.0.1, -U, scada]}, periodSeconds: 5}
+          resources: {requests: {cpu: 50m, memory: 96Mi}, limits: {memory: 384Mi}}
+          {{- include "gridcc.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: run, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
+            {{- if .Values.tls.enabled }}
+            - {name: tls, mountPath: /etc/ccl/tls, readOnly: true}
+            - {name: pgconf, mountPath: /etc/ccl/pg, readOnly: true}
+            {{- end }}
+      volumes:
+        - {name: run, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}
+        {{- if .Values.tls.enabled }}
+        - {name: tls, secret: {secretName: historian-tls, defaultMode: 0440}}
+        - {name: pgconf, configMap: {name: historian-pgconf}}
+        {{- end }}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}}

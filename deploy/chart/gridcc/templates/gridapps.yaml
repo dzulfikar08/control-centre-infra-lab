@@ -1,0 +1,44 @@
+{{- $ns := .Values.namespaces.control }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gridapps
+  namespace: {{ $ns }}
+  labels:
+    app: gridapps
+    {{- include "gridcc.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: gridapps}}
+  template:
+    metadata: {labels: {app: gridapps}}
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms: [{matchExpressions: [{key: ccl/site, operator: In, values: {{ .Values.sites | toJson }}}]}]
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - {weight: 50, preference: {matchExpressions: [{key: ccl/site, operator: In, values: [{{ first .Values.sites }}]}]}}
+      {{- include "gridcc.fastEviction" . | nindent 6 }}
+      {{- include "gridcc.podSecurity" . | nindent 6 }}
+      containers:
+        - name: gridapps
+          image: {{ include "gridcc.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [python, -m, ccl.gridapps]
+          env:
+            - {name: FLISR_MODE, value: {{ .Values.flisr.mode }}}
+            - {name: CMD_URL, value: "http://scada-fe-cmd.{{ $ns }}.svc:8081/api/cmd"}
+            {{- include "gridcc.dbEnv" (merge (dict "dbUser" "gridapps") .) | nindent 12 }}
+          resources: {requests: {cpu: 200m, memory: 256Mi}, limits: {memory: 768Mi}}
+          {{- include "gridcc.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            {{- if .Values.tls.enabled }}
+            - {name: db-tls, mountPath: /etc/ccl/db-tls, readOnly: true}
+            {{- end }}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        {{- if .Values.tls.enabled }}
+        - {name: db-tls, secret: {secretName: gridapps-db-tls, defaultMode: 0440}}
+        {{- end }}

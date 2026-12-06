@@ -1,0 +1,57 @@
+{{- $ns := .Values.namespaces.control }}
+apiVersion: v1
+kind: Service
+metadata: {name: scada-fe, namespace: {{ $ns }}}
+spec: {selector: {app: scada-fe}, ports: [{name: read, port: 8080}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: scada-fe-cmd, namespace: {{ $ns }}}
+spec: {selector: {app: scada-fe}, ports: [{name: cmd, port: 8081}]}
+{{- range $site := .Values.sites }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scada-fe-{{ $site }}
+  namespace: {{ $ns }}
+  labels:
+    app: scada-fe
+    ccl/site: {{ $site }}
+    {{- include "gridcc.labels" $ | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}      # one front-end per site; the other site keeps the lock meanwhile
+  selector: {matchLabels: {app: scada-fe, ccl/site: {{ $site }}}}
+  template:
+    metadata: {labels: {app: scada-fe, ccl/site: {{ $site }}}}
+    spec:
+      nodeSelector: {ccl/site: {{ $site }}}
+      {{- include "gridcc.podSecurity" $ | nindent 6 }}
+      containers:
+        - name: fe
+          image: {{ include "gridcc.image" $ }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          command: [python, -m, ccl.fe]
+          env:
+            - {name: SITE, value: {{ $site }}}
+            - {name: RTU_PORT, value: "2404"}
+            - {name: RTU_HOST_FMT, value: "{name}.{{ $.Values.namespaces.field }}.svc"}
+            - {name: LEASE_S, value: {{ $.Values.scadaFe.leaseSeconds | quote }}}
+            - {name: POD_IP, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
+            {{- include "gridcc.dbEnv" (merge (dict "dbUser" "scada") $) | nindent 12 }}
+          ports: [{containerPort: 8080, name: read}, {containerPort: 8081, name: cmd}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8080}, periodSeconds: 3}
+          resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 384Mi}}
+          {{- include "gridcc.containerSecurity" $ | nindent 10 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            {{- if $.Values.tls.enabled }}
+            - {name: db-tls, mountPath: /etc/ccl/db-tls, readOnly: true}
+            {{- end }}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        {{- if $.Values.tls.enabled }}
+        - {name: db-tls, secret: {secretName: scada-fe-db-tls, defaultMode: 0440}}
+        {{- end }}
+{{- end }}

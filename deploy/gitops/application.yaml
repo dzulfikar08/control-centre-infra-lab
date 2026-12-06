@@ -1,0 +1,18 @@
+# The whole grid control centre as one Argo CD Application, sourced from the site Git server.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gridcc
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: http://git.ccl-infra.svc/gridcc.git
+    targetRevision: main
+    path: deploy/chart/gridcc
+    helm:
+      valueFiles: [../../gitops/site-lab.yaml]
+  destination: {server: https://kubernetes.default.svc, namespace: ccl-control}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    retry: {limit: 10, backoff: {duration: 5s, maxDuration: 1m}}

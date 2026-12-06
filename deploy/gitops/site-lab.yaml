@@ -1,0 +1,4 @@
+# Site values for the lab "customer". This file is what a project team changes, in Git, to
+# configure or upgrade the site. Argo CD applies every commit automatically.
+image:
+  tag: v1

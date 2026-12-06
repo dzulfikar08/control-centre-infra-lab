@@ -1,0 +1,26 @@
+# Argo CD for an air-gapped site: upstream install.yaml (vendored, pinned) + small patches.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources: [install.yaml]
+patches:
+  # no SSO (dex), no notifications, no ApplicationSets in this lab: fewer images to carry in
+  - patch: '{"$patch": "delete", "apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "argocd-dex-server"}}'
+  - patch: '{"$patch": "delete", "apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "argocd-notifications-controller"}}'
+  - patch: '{"$patch": "delete", "apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "argocd-applicationset-controller"}}'
+  - patch: |-
+      apiVersion: v1
+      kind: Service
+      metadata: {name: argocd-server}
+      spec:
+        type: NodePort
+        ports:
+          - {name: https, port: 443, targetPort: 8080, nodePort: 30443}
+          - {name: http, port: 80, targetPort: 8080, nodePort: 30081}
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: argocd-cm}
+      data:
+        timeout.reconciliation: 30s          # poll the site Git every 30 s (no webhooks across the perimeter)
+        admin.enabled: "true"

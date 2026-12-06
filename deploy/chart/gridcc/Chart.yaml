@@ -1,0 +1,6 @@
+apiVersion: v2
+name: gridcc
+description: EMS/ADMS-style grid control centre (personal learning lab) - zones, sites, hardening, TLS as values
+type: application
+version: 0.1.0
+appVersion: "v1"

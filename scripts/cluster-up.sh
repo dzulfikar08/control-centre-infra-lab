@@ -18,7 +18,7 @@ fi
 
 # Mirror every upstream registry to ccl-registry:5000/<upstream>/... (like OpenShift's ImageDigestMirrorSet).
 for node in $(kind get nodes --name ccl); do
-  for up in docker.io quay.io registry.k8s.io ghcr.io; do
+  for up in docker.io quay.io registry.k8s.io ghcr.io public.ecr.aws; do
     d=/etc/containerd/certs.d/$up
     docker exec "$node" mkdir -p "$d"
     printf '[host."http://%s:5000/v2/%s"]\n  capabilities = ["pull", "resolve"]\n  override_path = true\n' $REG $up \
