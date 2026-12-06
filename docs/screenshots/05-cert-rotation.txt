@@ -1,0 +1,21 @@
+$ scripts/cert-rotate-test.sh
+# before
+  historian-tls    /CN=historian serial=2D3D8173F500..  expires Dec  6 18:53:51 2026 GMT
+  scada-fe-db-tls  /CN=scada    serial=2279CD299556..  expires Dec  6 18:53:51 2026 GMT
+  gridapps-db-tls  /CN=gridapps serial=30AB66B18EF1..  expires Dec  6 18:53:51 2026 GMT
+  historian presents on the wire: serial=2D3D8173F500..
+# cmctl renew --all (t=0)
+Manually triggered issuance of Certificate ccl-control/gridapps-db-tls
+Manually triggered issuance of Certificate ccl-control/historian-tls
+Manually triggered issuance of Certificate ccl-control/scada-fe-db-tls
+# all certificates re-issued after 1 s
+# historian:  17:55:36 TLS certificate changed on disk -> configuration reloaded (no restart) (47 s)
+# after
+  historian-tls    /CN=historian serial=77226C946912..  expires Dec  6 18:54:51 2026 GMT
+  scada-fe-db-tls  /CN=scada    serial=3F218A3F3BCD..  expires Dec  6 18:54:51 2026 GMT
+  gridapps-db-tls  /CN=gridapps serial=688974B10141..  expires Dec  6 18:54:51 2026 GMT
+  historian presents on the wire: serial=77226C946912..
+CERT              READY   REVISION   RENEWAL
+gridapps-db-tls   True    3          2026-12-06T18:24:51Z
+historian-tls     True    3          2026-12-06T18:24:51Z
+scada-fe-db-tls   True    3          2026-12-06T18:24:51Z

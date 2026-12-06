@@ -34,13 +34,13 @@ data:
     trap 'kill -TERM $PG; wait $PG; exit 0' TERM INT
     until pg_isready -q -h /var/run/postgresql -U scada; do sleep 1; done
     psql -q -v ON_ERROR_STOP=1 -h /var/run/postgresql -U scada -d scada -f /etc/ccl/pg/grants.sql && echo "historian: schema + grants applied"
-    last=$(md5sum < $TLS/tls.crt)
+    last=$(cat $TLS/tls.crt $TLS/ca.crt | md5sum)
     while kill -0 $PG 2>/dev/null; do
       sleep 5
-      now=$(md5sum < $TLS/tls.crt)
+      now=$(cat $TLS/tls.crt $TLS/ca.crt | md5sum)
       if [ "$now" != "$last" ]; then
         psql -q -h /var/run/postgresql -U scada -d scada -c "SELECT pg_reload_conf()" >/dev/null && \
-          echo "historian: $(date -u +%T) TLS certificate changed on disk -> configuration reloaded (no restart)"
+          echo "historian: $(date -u +%T) TLS certificate or trusted CAs changed on disk -> configuration reloaded (no restart)"
         last=$now
       fi
     done

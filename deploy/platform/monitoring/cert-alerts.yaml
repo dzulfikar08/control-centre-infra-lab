@@ -1,0 +1,20 @@
+# Prometheus alert rules for certificate expiry (for a site that runs Prometheus / OpenShift monitoring).
+# Not deployed in the lab (no Prometheus to keep RAM low); the metric itself is shown in docs/05.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata: {name: certificate-expiry, namespace: cert-manager}
+spec:
+  groups:
+    - name: certificates
+      rules:
+        - alert: CertificateNotReady
+          expr: certmanager_certificate_ready_status{condition="False"} == 1
+          for: 10m
+          labels: {severity: critical}
+          annotations: {summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} is not Ready (renewal failing)"}
+        - alert: CertificateExpiresSoon
+          # renewal should have happened long before: less than 10 % of a 1 h cert, or 7 days for long-lived ones
+          expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < 7*24*3600 and on(name, namespace) certmanager_certificate_renewal_timestamp_seconds < time()
+          for: 15m
+          labels: {severity: warning}
+          annotations: {summary: "Certificate {{ $labels.namespace }}/{{ $labels.name }} is past its renewal time and expires soon"}

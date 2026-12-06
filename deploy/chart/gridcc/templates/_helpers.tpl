@@ -43,3 +43,17 @@ tolerations:
 - {name: DB_PASSWORD, valueFrom: {secretKeyRef: {name: historian-auth, key: password}}}
 {{- end }}
 {{- end -}}
+
+{{/* TLS volume: the cert-manager secret, optionally with ca.crt replaced by the site trust bundle */}}
+{{- define "gridcc.tlsVolume" -}}
+{{- if .root.Values.tls.trustBundle }}
+- name: {{ .name }}
+  projected:
+    defaultMode: 0440
+    sources:
+      - secret: {name: {{ .secret }}, items: [{key: tls.crt, path: tls.crt}, {key: tls.key, path: tls.key}]}
+      - configMap: {name: ccl-trust-bundle, items: [{key: ca-bundle.crt, path: ca.crt}]}
+{{- else }}
+- {name: {{ .name }}, secret: {secretName: {{ .secret }}, defaultMode: 0440}}
+{{- end }}
+{{- end -}}

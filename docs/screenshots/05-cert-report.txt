@@ -1,0 +1,16 @@
+$ scripts/cert-report.sh
+NAMESPACE/CERTIFICATE                ISSUER           READY REV  EXPIRES (UTC)        LEFT  LIFE  STATUS
+ccl-control/gridapps-db-tls          ccl-site-ca      True    3  2026-12-06 18:54   58 min   97%  OK
+ccl-control/historian-tls            ccl-site-ca      True    3  2026-12-06 18:54   58 min   97%  OK
+ccl-control/scada-fe-db-tls          ccl-site-ca      True    3  2026-12-06 18:54   58 min   97%  OK
+cert-manager/ccl-site-intermediate   ccl-root-ca      True    1  2027-03-06 17:51     90 d  100%  OK
+cert-manager/ccl-root-ca             ccl-selfsigned   True    1  2036-12-03 17:51   3650 d  100%  OK
+
+0 certificate(s) need attention (threshold: less than 20 % of lifetime left, or not Ready)
+# the same data as a Prometheus metric, straight from cert-manager (alert rules: deploy/platform/monitoring):
+$ kubectl -n cert-manager port-forward deploy/cert-manager 29402:9402 >/dev/null 2>&1 & sleep 2; curl -s localhost:29402/metrics | grep '^certmanager_certificate_expiration_timestamp_seconds' | sed 's/issuer_group="",//'; kill %1
+certmanager_certificate_expiration_timestamp_seconds{issuer_kind="ClusterIssuer",issuer_name="ccl-root-ca",name="ccl-site-intermediate",namespace="cert-manager"} 1.804355518e+09
+certmanager_certificate_expiration_timestamp_seconds{issuer_kind="ClusterIssuer",issuer_name="ccl-selfsigned",name="ccl-root-ca",namespace="cert-manager"} 2.111939518e+09
+certmanager_certificate_expiration_timestamp_seconds{issuer_kind="ClusterIssuer",issuer_name="ccl-site-ca",name="gridapps-db-tls",namespace="ccl-control"} 1.796583291e+09
+certmanager_certificate_expiration_timestamp_seconds{issuer_kind="ClusterIssuer",issuer_name="ccl-site-ca",name="historian-tls",namespace="ccl-control"} 1.796583291e+09
+certmanager_certificate_expiration_timestamp_seconds{issuer_kind="ClusterIssuer",issuer_name="ccl-site-ca",name="scada-fe-db-tls",namespace="ccl-control"} 1.796583291e+09

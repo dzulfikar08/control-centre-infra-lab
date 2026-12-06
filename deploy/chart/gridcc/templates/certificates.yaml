@@ -21,4 +21,15 @@ spec:
   privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
   issuerRef: {name: {{ $t.issuer }}, kind: ClusterIssuer}
 {{- end }}
+{{- if $t.trustBundle }}
+---
+# Site trust bundle: the root CA certificate(s) every TLS endpoint in the control zone trusts.
+# During a CA change it holds BOTH roots (phase 1), so the issuer switch (phase 2) breaks nothing.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: ccl-trust-bundle, namespace: {{ $ns }}}
+data:
+  ca-bundle.crt: |
+{{ $t.trustBundle | indent 4 }}
+{{- end }}
 {{- end }}

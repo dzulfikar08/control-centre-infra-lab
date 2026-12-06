@@ -1,0 +1,14 @@
+# from the SCADA front-end pod (certificate CN=scada):
+$ kubectl -n ccl-control exec -i deploy/scada-fe-main -- env ME=scada python - < /tmp/ccl-neg.py
+  no TLS at all (sslmode=disable)                REJECTED:  pg_hba.conf rejects connection for host "10.244.2.18", user "scada", database "scada", 
+  TLS but no client certificate                  REJECTED:  connection requires a valid client certificate
+  password instead of a certificate              REJECTED:  connection requires a valid client certificate
+  valid cert CN=scada, claims another DB user    REJECTED:  certificate authentication failed for user "gridapps"
+  valid cert, own user (expected to work)        CONNECTED as scada over TLSv1.3
+# from the EMS/ADMS pod (certificate CN=gridapps, least-privilege role):
+$ kubectl -n ccl-control exec -i deploy/gridapps -- env ME=gridapps python - < /tmp/ccl-neg.py
+  no TLS at all (sslmode=disable)                REJECTED:  pg_hba.conf rejects connection for host "10.244.2.19", user "scada", database "scada", 
+  TLS but no client certificate                  REJECTED:  connection requires a valid client certificate
+  password instead of a certificate              REJECTED:  connection requires a valid client certificate
+  valid cert CN=gridapps, claims another DB user REJECTED:  certificate authentication failed for user "scada"
+  valid cert, own user (expected to work)        CONNECTED as gridapps over TLSv1.3; INSERT measurements: DENIED (permission denied for table measurements)

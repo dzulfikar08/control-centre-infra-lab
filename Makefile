@@ -65,3 +65,10 @@ harden: ## M4: CIS remediation on the kind nodes (also run by `make up`)
 
 kube-bench: ## M4: CIS Kubernetes Benchmark scan (LABEL=check)
 	scripts/kube-bench.sh $${LABEL:-check}
+
+## --- M5 certificates ------------------------------------------------------------
+cert-report: ## M5: certificate inventory + expiry check
+	scripts/cert-report.sh
+
+cert-rotate: ## M5: force-renew all control-zone certificates and show old/new serials
+	scripts/cert-rotate-test.sh
