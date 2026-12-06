@@ -13,7 +13,8 @@ while read -r img; do
   [ -s "$f" ] && continue
   case $img in
     ccl-registry:5000/*) src=localhost:5001/${img#ccl-registry:5000/} ;;   # built here
-    *) src=$img ;;                                                        # upstream, fully qualified
+    *) src=$img                                                           # upstream, fully qualified
+       crane manifest "localhost:5001/$img" >/dev/null 2>&1 && src=localhost:5001/$img ;;   # already mirrored: same content
   esac
   echo "  pull $src"
   crane pull --platform linux/amd64 "$src" "$f"

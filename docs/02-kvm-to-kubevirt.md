@@ -31,7 +31,7 @@ flowchart LR
   Idempotent: a second run changes nothing.
 
 ```bash
-make kvm-up && make kvm-provision     # fresh: 21.4-21.6 s
+make kvm-up && make kvm-provision     # fresh: 21.4–23.7 s
 scripts/kvm-show.sh
 ```
 
@@ -87,7 +87,7 @@ sequenceDiagram
 
 | Measured (`measurements/kvm-*.csv`) | Value |
 |---|---|
-| Provision a VM on KVM with Ansible (fresh) | 21.4 s / 21.6 s |
+| Provision a VM on KVM with Ansible (fresh) | 21.4–23.7 s (3 runs) |
 | Cold migration service downtime (shutdown → SSH answering on KubeVirt) | **40.4 s** |
 | …of which disk import (51 MB actual, 1 GiB virtual) | 14.7 s |
 

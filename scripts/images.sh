@@ -2,9 +2,13 @@
 # The list of every image the site needs (one per line). Single source of truth for the bundle.
 cd "$(dirname "$0")/.."
 source versions.env
-TAG=${TAG:-v1}
+# app tags come from the site config in Git (what the site is supposed to run)
+SITE=deploy/gitops/site-lab.yaml
+TAG=${TAG:-$(awk '/^image:/{f=1} f && /^  tag:/{print $2; exit}' $SITE)}
+FIELD=$(awk '/^field:/{f=1} f && /^  imageTag:/{print $2; exit}' $SITE)
 {
   echo "ccl-registry:5000/ccl/app:$TAG"
+  [ -n "$FIELD" ] && echo "ccl-registry:5000/ccl/app:$FIELD"
   echo "$POSTGRES_IMAGE"
   kubectl kustomize deploy/platform/argocd | awk '/^ +image:/{print $2}'
   [ -f deploy/platform/cert-manager/cert-manager.yaml ] && awk '/^ +image:/{gsub(/"/,"",$2); print $2}' deploy/platform/cert-manager/cert-manager.yaml

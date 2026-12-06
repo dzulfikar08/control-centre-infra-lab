@@ -1,12 +1,156 @@
 # Grid control centre infra lab
 
-A hands-on, personal learning lab: a small **EMS/ADMS-style grid control centre** (simulated
-substations over IEC 60870-5-104, SCADA main/backup, historian, state estimation, N-1, FLISR, web
-HMI) used as a realistic workload for **infrastructure and system-administration topics**: automated
-and air-gapped deployment, hardening, certificates, KVM → KubeVirt, IEC 62443 zones and conduits,
-patching, plus product-management KPIs.
+A hands-on, **personal learning lab**: a small **EMS/ADMS-style grid control centre** (simulated
+substations over IEC 60870-5-104, SCADA main/backup, historian, state estimation, N-1, FLISR, web HMI)
+used as a realistic workload for **infrastructure and system-administration work**: automated and
+air-gapped deployment, hardening, certificates, KVM → KubeVirt, IEC 62443 zones and conduits, patching.
+Every claim has a script that reproduces it and a measurement behind it, failed attempts included.
 
-Everything runs on one laptop with Docker and kind, without root. Simulated grid only; no vendor
-product, data or UI.
+Runs on one Linux laptop with Docker and kind, **no root**. Simulated grid only; not affiliated with
+or based on any vendor's product, data or UI.
 
-> Work in progress: the README gets the full results table at the end. Docs per milestone are in [`docs/`](docs/).
+![HMI](docs/screenshots/01-hmi-flisr-restored.png)
+*The web HMI after a feeder fault: the protection trip, fault-indicator path and FLISR switching sequence, all driven over IEC 104 from a pandapower simulation.*
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph site["kind cluster = one 'site' (egress blocked)"]
+    direction TB
+    subgraph FLD["zone FIELD · ccl-field"]
+      sim["gridsim: pandapower CIGRE MV<br/>3 RTUs, IEC 104 :2404"]
+    end
+    subgraph CTL["zone CONTROL · ccl-control"]
+      feM["scada-fe (site MAIN)"]
+      feB["scada-fe (site BACKUP)"]
+      hist[("historian<br/>PostgreSQL, mTLS")]
+      apps["gridapps<br/>SE · N-1 · FLISR"]
+    end
+    subgraph DMZ["zone DMZ · ccl-dmz"]
+      hmi["web HMI x2 (read-only)"]
+    end
+    subgraph ENT["zone ENTERPRISE · ccl-enterprise"]
+      cli["office client"]
+    end
+    subgraph VMS["ccl-vms"]
+      vm["legacy-app-01<br/>(VM migrated from KVM)"]
+    end
+    plat["platform: Argo CD · cert-manager + site PKI · KubeVirt/CDI · PSA restricted · CIS-hardened control plane"]
+  end
+  feM & feB -- "C1 IEC 104" --> sim
+  feM & feB & apps -- "TLS 1.3, client certs" --> hist
+  apps -- commands --> feM
+  hmi -- "C2 read API" --> feB
+  cli -- "C3 HTTP" --> hmi
+  git[("site Git")] --> plat
+  reg[("site registry")] --> site
+  kvm["legacy KVM host<br/>(libvirt container, Ansible)"] -. "cold migration" .-> vm
+  bundle["offline bundle<br/>images · chart · Git bundle · SHA256SUMS"] --> git & reg
+```
+
+## Results (measured, `measurements/*.csv`)
+
+| Topic | Before | After |
+|---|---|---|
+| Install (fresh site) | 14 manual steps, 81–84 s, internet needed | **1 command**, 71–85 s, **egress blocked** |
+| Upgrade | 14 manual steps | **2 actions** (import images, one-line Git commit) |
+| Upgrade downtime (HMI probed every 0.25 s) | 10 failed requests, 6.0 s outage | **0 failed, 0 s** |
+| Main → backup failover (site frozen) | never failed over (TCP keepalive fooled by a hung node) | **9.7 s** (lease + fencing); EMS/FLISR 62 s |
+| Certificate rotation (1 h certs, 2,031 probes) | – | **0 failed connections** |
+| Switch to a customer CA | naive: 12 failed connections in 26.4 s | two-phase: **0** |
+| Passwords between services | 1 shared | **0** (client certificates) |
+| CIS benchmark FAILs (control plane / worker) | 12 / 2 | **2 / 0** (2 documented exceptions) |
+| Pods violating Pod Security "restricted" | 8 / 8 | **0** |
+| Forbidden inter-zone flows that connect | 8 / 8 | **0** (13/13 tests) |
+| Fixable HIGH CVEs in the running image | 7 | **0**, CVE → patched in **67.3 s**, digest-verified |
+| KVM VM → KubeVirt (cold migration) | – | **40.4 s** downtime, data verified |
+
+The PM view of these numbers: [KPI sheet](docs/pm/kpi-sheet.md) · [12-month roadmap](docs/pm/roadmap-12-months.md) ·
+[IEC 62443-3-3 compliance matrix](docs/pm/tender-compliance-matrix.md) · [first 90 days](docs/pm/first-90-days.md)
+
+## Milestones
+
+| # | Topic | Doc |
+|---|---|---|
+| 0 | Tools, kind cluster with site labels, local registry as an upstream mirror | [docs/00](docs/00-bootstrap.md) |
+| 1 | The grid control centre: IEC 104 RTUs, SCADA main/backup, SE, N-1, FLISR, HMI, failover | [docs/01](docs/01-grid-system.md) |
+| 2 | Legacy KVM + Ansible → KubeVirt + CDI (MTV explained) | [docs/02](docs/02-kvm-to-kubevirt.md) |
+| 3 | Helm, site Git, Argo CD, offline bundle, install/upgrade measurements | [docs/03](docs/03-automated-airgapped-deployment.md) |
+| 4 | Hardening: kube-bench CIS, audit logging, Pod Security "restricted" | [docs/04](docs/04-hardening.md) |
+| 5 | PKI, customer CA, mTLS, 1 h rotation, CA change, expiry monitoring | [docs/05](docs/05-certificates.md) |
+| 6 | IEC 62443 zones & conduits with automated flow tests | [docs/06](docs/06-iec62443-zones-conduits.md) |
+| 7 | Zero-downtime upgrades, CVE → patch with gate and digest verification | [docs/07](docs/07-patch-and-upgrade.md) |
+| 8 | PM pack | [docs/pm](docs/pm/) |
+
+Study path: [docs/STUDY-PLAN.md](docs/STUDY-PLAN.md) (5 evenings, with a self-quiz after each).
+
+## Quick start
+
+Requirements: Linux, Docker (your user in the `docker` group), `/dev/kvm` for milestone 2, ~16 GB free
+disk while running, ~3 GB RAM (more with KubeVirt). No root.
+
+```bash
+make up            # tools -> kind -> site Git -> CIS hardening -> offline bundle -> egress blocked -> GitOps install
+make status        # what runs where, RAM, disk
+open http://127.0.0.1:28080/      # HMI;  Argo CD: https://127.0.0.1:28443/
+
+make fault LINE=9  # feeder fault -> watch FLISR;  make reset-grid / make repair
+make failover      # freeze the MAIN site, measure the takeover;  make failback
+make test-zones    # 13 inter-zone flow tests
+make cert-report   # certificate inventory;  make cert-rotate
+make kube-bench    # CIS scan
+make kvm-up kvm-provision kubevirt migrate-vm    # milestone 2
+make patch FROM=v6 TAG=v7                         # CVE -> patched pipeline
+make stop / make start                            # free RAM, keep state
+make down          # remove EVERYTHING the lab created (cluster, registry, volumes, images, KVM host)
+make clean         # also delete the offline bundle and the Trivy DB in .cache/
+```
+
+`make help` lists every target. Scripts are the runbooks: each `step` in them is one operator action,
+which is how the step counts above are measured.
+
+## Footprint (honest)
+
+Measured while everything (including KubeVirt) was running: ~2.5–3 GB RAM; disk ≈ 15 GB, mostly the
+three kind nodes' image stores (≈ 6.5 GB, each node keeps its own copy, incl. ~0.9 GB kind preloads),
+the site registry (≈ 3 GB), the offline bundle (2.4 GB, half of it KubeVirt) and the Trivy DB (1.8 GB).
+That is well above the 8 GB I aimed for. `make down` + `make clean` return it to zero.
+
+## Versions
+
+| Component | Version |
+|---|---|
+| kind / Kubernetes | v0.33.0 / v1.37.0 |
+| kubectl / Helm | v1.37.3 / v4.3.2 |
+| Argo CD | v3.6.4 |
+| cert-manager / cmctl | v1.21.3 / v2.6.2 |
+| KubeVirt / virtctl / CDI | v1.10.0 / v1.10.0 / v1.67.0 |
+| kube-bench (benchmark) | v0.17.0 (`cis-2.0`) |
+| Trivy / crane | v0.77.0 / v0.22.1 |
+| PostgreSQL | 17.6-alpine |
+| pandapower | 3.5.6 |
+| ansible-core | 2.22 |
+
+Pinned in [`versions.env`](versions.env); upstream manifests are vendored under [`deploy/platform`](deploy/platform).
+
+## Repo map
+
+```
+app/ccl/          grid system: gridsim (pandapower + IEC 104 RTUs), fe (SCADA), gridapps (SE/N-1/FLISR), hmi
+deploy/chart/     Helm chart (zones, hardening, TLS, upgrade waves as values)
+deploy/gitops/    site values + Argo CD Applications (what a project team edits)
+deploy/platform/  vendored Argo CD, cert-manager, KubeVirt/CDI, site PKI, audit policy, alert rules
+deploy/manual/    the "before" manifests for the manual runbook
+deploy/vms/       KubeVirt target of the migration
+ansible/          legacy KVM provisioning + export
+scripts/          every runbook (install, upgrade, failover, zones, certs, patch, migration, measurement)
+tools/            screenshot renderer, site Git server, KVM host image, probes, report helpers
+measurements/     every measured value (CSV), failed runs included and labelled
+docs/             one doc per milestone + PM pack + screenshots (real output only)
+```
+
+## Licence and disclaimer
+
+Personal learning project. Code under the MIT licence. Grid data from the CIGRE MV benchmark as shipped with
+pandapower (BSD-3-Clause). Nothing here is production-ready or connected to real equipment.

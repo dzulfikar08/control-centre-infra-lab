@@ -13,7 +13,7 @@ tls:
   # trustBundle: |       # used during a CA change (scripts/ca-switch.sh); a production site keeps it
   #   <root PEMs>        # permanently, with roots generated offline (docs/05)
 field:
-  imageTag: v2           # M7: RTUs/field simulator are not part of a control-centre release
+  imageTag: v6           # M7: RTUs/field simulator are not part of a control-centre release (pinned)
 upgrade:
   orderedWaves: true     # M7: backup site, then main site, then apps, then HMI
 scadaFe:

@@ -19,6 +19,9 @@ up: tools cluster ## everything: cluster + platform + grid system (GitOps path)
 down: ## remove EVERYTHING the lab created (cluster, registry, volumes, images, KVM container)
 	scripts/down.sh
 
+clean: down ## `down` + delete the offline bundle and the lab's Trivy DB (.cache/trivy)
+	rm -rf bundle .cache/trivy
+
 stop: ## stop the lab containers (frees RAM, keeps disk state); `make start` to resume
 	docker stop ccl-control-plane ccl-worker ccl-worker2 ccl-registry ccl-kvm 2>/dev/null || true
 

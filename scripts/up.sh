@@ -6,8 +6,11 @@ cd "$(dirname "$0")/.."
 scripts/gitserver-up.sh
 scripts/harden-platform.sh
 if [ ! -f bundle/SHA256SUMS ]; then
-  docker image inspect localhost:5001/ccl/app:v1 >/dev/null 2>&1 || docker build -q -t localhost:5001/ccl/app:v1 --build-arg APP_VERSION=v1 app
-  docker push -q localhost:5001/ccl/app:v1 >/dev/null
+  for img in $(scripts/images.sh | grep '^ccl-registry:5000/ccl/app:'); do   # tags from site Git
+    t=${img##*:}
+    docker image inspect localhost:5001/ccl/app:$t >/dev/null 2>&1 || docker build -q -t localhost:5001/ccl/app:$t --build-arg APP_VERSION=$t app >/dev/null
+    docker push -q localhost:5001/ccl/app:$t >/dev/null
+  done
   scripts/bundle.sh
 fi
 scripts/egress.sh block

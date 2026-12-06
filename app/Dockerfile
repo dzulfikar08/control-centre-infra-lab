@@ -11,7 +11,7 @@ COPY requirements.txt .
 # dependencies first: this layer is reused by every app version (fast patch builds)
 RUN pip install --no-cache-dir -r requirements.txt && python -c "import pandapower"
 # OS security patches as their own layer; bump OS_PATCH_LEVEL to pull in new fixes (M7)
-ARG OS_PATCH_LEVEL=none
+ARG OS_PATCH_LEVEL=2026-12-06
 RUN if [ "$OS_PATCH_LEVEL" != none ]; then apt-get update && apt-get -y --no-install-recommends upgrade \
       && rm -rf /var/lib/apt/lists/* && echo "$OS_PATCH_LEVEL" > /etc/os-patch-level; fi
 ARG APP_VERSION=v1
