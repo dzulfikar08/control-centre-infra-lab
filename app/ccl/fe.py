@@ -46,7 +46,8 @@ CREATE TABLE IF NOT EXISTS leader(id int PRIMARY KEY, pod text, ip text, site te
   since timestamptz, heartbeat timestamptz, rtus jsonb);
 """
 
-state = {"leader": False, "since": None, "rtus": {}, "writes": 0, "db_errors": 0}
+state = {"leader": False, "since": None, "rtus": {}, "writes": 0, "db_errors": 0, "stopping": False}
+lock_db = {"conn": None}
 latest: dict[tuple[int, int], tuple[object, float]] = {}
 latest_lock = threading.Lock()
 clients: dict[int, "RtuClient"] = {}
@@ -82,8 +83,9 @@ def leader_loop():
     while True:
         try:
             db = connect()
+            lock_db["conn"] = db
             w = {"last_hist": 0.0, "last_sw": {}}
-            while True:
+            while not state["stopping"]:
                 t0 = time.time()
                 if not state["leader"]:
                     if db.execute("SELECT pg_try_advisory_lock(%s)", (LOCK_ID,)).fetchone()[0]:
@@ -98,11 +100,29 @@ def leader_loop():
                     write_cycle(db, w)
                 time.sleep(max(0.05, 1 - (time.time() - t0)))
         except Exception as e:  # noqa: BLE001
+            if state["stopping"]:
+                return
             if state["leader"]:
                 log("lost historian session, stepping down:", e)
                 state["leader"] = False
             state["db_errors"] += 1
             time.sleep(1)
+        if state["stopping"]:
+            return
+
+
+def hand_over():
+    """SIGTERM (upgrade, drain): give up leadership NOW by closing the session that holds the lock,
+    so the other site takes over within ~1 s instead of waiting for the lease to expire."""
+    state["stopping"] = True
+    was_leader, state["leader"] = state["leader"], False
+    try:
+        if lock_db["conn"] is not None:
+            lock_db["conn"].close()
+    except Exception:  # noqa: BLE001
+        pass
+    if was_leader:
+        log("SIGTERM: leadership handed over (lock released), still serving reads during shutdown grace")
 
 
 def become_leader(db):
@@ -367,7 +387,7 @@ class CmdApi(ReadApi):
 
 
 def main():
-    exit_on_sigterm()
+    exit_on_sigterm(float(os.environ.get("SHUTDOWN_GRACE_S", "0")), on_term=hand_over)
     ensure_schema()
     threading.Thread(target=leader_loop, daemon=True).start()
     threading.Thread(target=lambda: ThreadingHTTPServer(("0.0.0.0", 8081), CmdApi).serve_forever(),

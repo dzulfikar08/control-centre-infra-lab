@@ -18,7 +18,7 @@ spec:
       {{- include "gridcc.podSecurity" . | nindent 6 }}
       containers:
         - name: gridsim
-          image: {{ include "gridcc.image" . }}
+          image: {{ .Values.image.repository }}:{{ .Values.field.imageTag | default .Values.image.tag }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command: [python, -m, ccl.gridsim]
           ports: [{containerPort: 2404, name: rtu1}, {containerPort: 2405, name: rtu2}, {containerPort: 2406, name: rtu3}]

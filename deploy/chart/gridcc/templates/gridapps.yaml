@@ -4,6 +4,9 @@ kind: Deployment
 metadata:
   name: gridapps
   namespace: {{ $ns }}
+  {{- if .Values.upgrade.orderedWaves }}
+  annotations: {argocd.argoproj.io/sync-wave: "{{ add (len .Values.sites) 1 }}"}
+  {{- end }}
   labels:
     app: gridapps
     {{- include "gridcc.labels" . | nindent 4 }}

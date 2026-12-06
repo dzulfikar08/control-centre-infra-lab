@@ -27,11 +27,14 @@ def connect():
     return psycopg.connect(**db_conninfo(), autocommit=True)
 
 
-def exit_on_sigterm(grace_s: float = 0.0):
+def exit_on_sigterm(grace_s: float = 0.0, on_term=None):
     """Python as PID 1 ignores SIGTERM by default, so Kubernetes would wait the full grace period
     (30 s) and a terminating replica would keep taking part in leader election. Exit promptly.
-    grace_s lets a web server keep answering while its endpoint is removed from the Service."""
+    grace_s lets a web server keep answering while its endpoint is removed from the Service;
+    on_term runs first (e.g. hand over leadership)."""
     def handler(*_):
+        if on_term:
+            on_term()
         if grace_s:
             import threading
             threading.Timer(grace_s, lambda: os._exit(0)).start()

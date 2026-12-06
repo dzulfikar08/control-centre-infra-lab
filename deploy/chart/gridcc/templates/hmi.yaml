@@ -4,6 +4,9 @@ kind: Deployment
 metadata:
   name: hmi
   namespace: {{ $ns }}
+  {{- if .Values.upgrade.orderedWaves }}
+  annotations: {argocd.argoproj.io/sync-wave: "{{ add (len .Values.sites) 2 }}"}
+  {{- end }}
   labels:
     app: hmi
     {{- include "gridcc.labels" . | nindent 4 }}
@@ -21,6 +24,7 @@ spec:
       topologySpreadConstraints:
         - {maxSkew: 1, topologyKey: ccl/site, whenUnsatisfiable: ScheduleAnyway, labelSelector: {matchLabels: {app: hmi}}}
       {{- include "gridcc.fastEviction" . | nindent 6 }}
+      terminationGracePeriodSeconds: {{ add .Values.hmi.shutdownGraceSeconds 10 }}
       {{- include "gridcc.podSecurity" . | nindent 6 }}
       containers:
         - name: hmi

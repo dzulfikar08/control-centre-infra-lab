@@ -20,10 +20,15 @@ coreSite: core          # where the historian and the field simulator run
 
 scadaFe:
   leaseSeconds: 6
+  shutdownGraceSeconds: 0     # M7: keep answering reads after SIGTERM while the Service drops the endpoint
 hmi:
   replicas: 2
   nodePort: 30080
   shutdownGraceSeconds: 0
+field:
+  imageTag: ""                # field simulator / RTUs: not part of a control-centre release (empty = image.tag)
+upgrade:
+  orderedWaves: false         # M7: Argo sync waves - backup site, then main site, then apps, then HMI
 flisr:
   mode: auto            # auto | advisory
 
