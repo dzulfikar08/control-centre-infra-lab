@@ -4,7 +4,7 @@
 //   node shot.mjs term <out.png> <title> <file.txt>      render real command output
 //   node shot.mjs url  <out.png> <url> [opts-json]       screenshot a web page
 //
-// url opts: {"width":1400,"height":900,"waitFor":"css","delay":ms,"fullPage":true,
+// url opts: {"width":1400,"height":900,"waitFor":"css","delay":ms,"fullPage":true,"hideText":["Author:"],
 //            "login":{"user":"admin","pass":"..."},"click":["css",...],"clip":"css"}
 import puppeteer from "puppeteer-core";
 import fs from "node:fs";
@@ -94,6 +94,14 @@ async function main() {
       for (const c of o.click || []) { await page.waitForSelector(c, {timeout: 15000}); await page.click(c); await new Promise(r => setTimeout(r, 800)); }
       if (o.waitFor) await page.waitForSelector(o.waitFor, {timeout: 30000});
       await new Promise(r => setTimeout(r, o.delay ?? 1500));
+      if (o.hideText) {  // hide small elements whose text matches (e.g. commit author e-mail)
+        await page.evaluate((pats) => {
+          for (const el of document.querySelectorAll("body *")) {
+            const t = el.textContent || "";
+            if (el.children.length <= 3 && t.length < 200 && pats.some(p => t.includes(p))) el.style.visibility = "hidden";
+          }
+        }, o.hideText);
+      }
       if (o.clip) { const el = await page.$(o.clip); await el.screenshot({path: out}); }
       else await page.screenshot({path: out, fullPage: !!o.fullPage});
     } finally { await cleanup(); }

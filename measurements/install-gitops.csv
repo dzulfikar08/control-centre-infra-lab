@@ -1,0 +1,4 @@
+date,name,value,unit,note
+2026-12-07T00:10:00+07:00,seconds,70.6,s,offline bundle, egress blocked, includes image load + Argo CD install + sync
+2026-12-07T00:10:00+07:00,operator_commands,1,count,make install-airgapped (7 automated steps)
+2026-12-07T00:36:13+07:00,seconds,84.5,s,second run (rebuilt bundle), offline, egress blocked

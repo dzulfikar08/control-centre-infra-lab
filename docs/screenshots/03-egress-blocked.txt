@@ -1,0 +1,9 @@
+$ scripts/egress.sh test
+# from node ccl-worker2: pull from a registry with no site mirror (gcr.io), i.e. straight from the internet
+dial tcp 172.217.70.82:443: connect: connection refused
+# from node ccl-worker2: HTTPS to the internet
+000
+$ curl -s localhost:5001/v2/_catalog
+{"repositories":[]}
+$ git ls-remote http://127.0.0.1:28418/gridcc.git | wc -l
+0

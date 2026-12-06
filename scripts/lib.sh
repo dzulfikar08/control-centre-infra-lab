@@ -13,11 +13,23 @@ record() {  # record <file> <name> <value> <unit> <note>
   [ -f "$f" ] || echo "date,name,value,unit,note" > "$f"
   echo "$(date -Iseconds),$2,$3,$4,$5" >> "$f"
 }
-wait_hmi_data() {  # wait until the HMI shows fresh data from all RTUs
-  local t=0
-  until curl -sf --max-time 2 http://127.0.0.1:28080/api/snapshot 2>/dev/null | python3 -c '
-import json,sys; s=json.load(sys.stdin); ages=[float(p["age"]) for p in s["points"] if p["kind"] not in ("switch","fault_ind","trip")]
-sys.exit(0 if s["leader"] and len(ages)>=80 and max(ages)<5 else 1)' 2>/dev/null; do
-    sleep 1; t=$((t+1)); [ $t -gt ${1:-300} ] && { echo "HMI not showing fresh data"; return 1; }
+wait_hmi_data() {  # wait until the HMI shows fresh data from all RTUs (via scripts/probe.py)
+  local t0=$(date +%s) limit=${1:-300} r site age
+  while true; do
+    r=$(python3 scripts/probe.py); read -r _ site age _ <<< "$r"
+    if [ "$site" != "-" ] && python3 -c "import sys; sys.exit(0 if float('$age') < 5 else 1)" 2>/dev/null; then
+      echo "  HMI live: leader=$site, data age ${age}s"; return 0; fi
+    [ $(( $(date +%s) - t0 )) -gt "$limit" ] && { echo "HMI not showing fresh data after ${limit}s"; return 1; }
+    [ $(( ($(date +%s) - t0) % 10 )) -eq 0 ] && echo "  ... waiting ($(( $(date +%s) - t0 ))s) leader=$site age=$age"
+    sleep 1
+  done
+}
+wait_version() {  # wait until every gridcc workload runs image tag $1 and is ready
+  local tag=$1 limit=${2:-600} t0=$(date +%s)
+  while true; do
+    local bad=$(for ns in ccl-field ccl-control ccl-dmz; do kubectl -n $ns get pods -o jsonpath='{range .items[*]}{.spec.containers[0].image}{" "}{.status.containerStatuses[0].ready}{" "}{.metadata.deletionTimestamp}{"\n"}{end}'; done | grep 'ccl/app' | grep -vc ":$tag true $")
+    [ "$bad" = 0 ] && { echo "  all workloads on $tag and ready"; return 0; }
+    [ $(( $(date +%s) - t0 )) -gt "$limit" ] && { echo "timeout waiting for $tag"; return 1; }
+    sleep 1
   done
 }

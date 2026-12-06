@@ -5,12 +5,13 @@
 #   python -m ccl.hmi       DMZ: read-only web HMI
 ARG BASE=docker.io/library/python:3.12-slim
 FROM ${BASE}
-ARG APP_VERSION=v1
-ENV APP_VERSION=${APP_VERSION} PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    MPLCONFIGDIR=/tmp HOME=/tmp
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 MPLCONFIGDIR=/tmp HOME=/tmp
 WORKDIR /srv
 COPY requirements.txt .
+# dependencies first: this layer is reused by every app version (fast patch builds)
 RUN pip install --no-cache-dir -r requirements.txt && python -c "import pandapower"
+ARG APP_VERSION=v1
+ENV APP_VERSION=${APP_VERSION}
 COPY ccl ./ccl
 RUN python -m compileall -q ccl && useradd -u 10001 -r -M app
 USER 10001

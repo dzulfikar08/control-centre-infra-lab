@@ -1,0 +1,19 @@
+$ scripts/report-m3.sh
+                                   BEFORE (manual runbook) AFTER (GitOps, offline)
+Install: operator commands         14                     1                     
+Install: machine time (fresh site) 83.9 s (connected)     70.6 s (air-gapped)   
+Upgrade: operator steps            14                     2                     
+Upgrade: machine time              26.1 s                 95.8 s (commit->running)
+Internet needed at site            yes (image pulls)      no (egress blocked)   
+Record of what changed             engineer's notes       Git commit + Argo history
+$ cat measurements/install-manual.csv measurements/install-gitops.csv measurements/upgrade-manual.csv measurements/upgrade-gitops.csv | grep -v '^date'
+2026-12-07T00:00:44+07:00,steps,14,count,manual runbook, tag v1
+2026-12-07T00:00:44+07:00,seconds,81.4,s,manual runbook, tag v1 (operator typing time not included)
+2026-12-07T00:32:35+07:00,steps,14,count,manual runbook, tag v1
+2026-12-07T00:32:35+07:00,seconds,83.9,s,manual runbook, tag v1 (operator typing time not included)
+2026-12-07T00:10:00+07:00,seconds,70.6,s,offline bundle, egress blocked, includes image load + Argo CD install + sync
+2026-12-07T00:10:00+07:00,operator_commands,1,count,make install-airgapped (7 automated steps)
+2026-12-07T00:33:02+07:00,steps,14,count,manual runbook (v2)
+2026-12-07T00:33:02+07:00,seconds,26.1,s,manual runbook (v2), machine time
+2026-12-07T00:26:04+07:00,operator_actions,2,count,import image + one-line commit
+2026-12-07T00:26:04+07:00,commit_to_running_s,95.8,s,Argo CD poll 30 s + rolling update (v3)

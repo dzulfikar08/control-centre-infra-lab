@@ -1,7 +1,6 @@
 tools/shot/node_modules/
 .cache/
-bundle/*.tar
-bundle/images/
+bundle/
 *.qcow2
 *.img
 .kube/

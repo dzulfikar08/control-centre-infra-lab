@@ -18,8 +18,8 @@ SH
     echo "egress allowed" ;;
   test)
     n=$(echo "$NODES" | head -1)
-    echo "# from node $n: pull an image that is NOT in the site registry, straight from the internet"
-    docker exec "$n" timeout 20 crictl pull docker.io/library/hello-world:latest 2>&1 | tail -1 | cut -c1-160
+    echo "# from node $n: pull from a registry with no site mirror (gcr.io), i.e. straight from the internet"
+    docker exec "$n" timeout 20 crictl pull gcr.io/google-containers/pause:3.2 2>&1 | tail -1 | grep -oE "(dial tcp[^\"]*|connect: [a-z ]*|i/o timeout)" | head -1
     echo "# from node $n: HTTPS to the internet"
-    docker exec "$n" timeout 8 curl -sS -o /dev/null -w '%{http_code}\n' https://quay.io 2>&1 | tail -1 ;;
+    docker exec "$n" timeout 8 curl -sS -o /dev/null -w '%{http_code}\n' https://quay.io 2>&1 | tail -1; true ;;
 esac

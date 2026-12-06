@@ -1,0 +1,3 @@
+date,name,value,unit,note
+2026-12-07T00:33:02+07:00,steps,14,count,manual runbook (v2)
+2026-12-07T00:33:02+07:00,seconds,26.1,s,manual runbook (v2), machine time
