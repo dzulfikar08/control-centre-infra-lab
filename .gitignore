@@ -1,0 +1,9 @@
+tools/shot/node_modules/
+.cache/
+bundle/*.tar
+bundle/images/
+*.qcow2
+*.img
+.kube/
+secrets/
+__pycache__/

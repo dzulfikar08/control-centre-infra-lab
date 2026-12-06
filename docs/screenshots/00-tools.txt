@@ -1,0 +1,18 @@
+$ kind version
+kind v0.33.0 go1.26.7 linux/amd64
+$ kubectl version --client | head -1
+Client Version: v1.37.3
+$ helm version --short
+v4.3.2+g8346aaa
+$ virtctl version --client 2>/dev/null | grep -o 'GitVersion:"[^"]*"'
+GitVersion:"v1.10.0"
+$ cmctl version --client | grep -o 'GitVersion:"[^"]*"'
+GitVersion:"v2.6.2"
+$ crane version
+0.22.1
+$ trivy --version | head -1
+Version: 0.77.0
+$ ansible --version | head -1
+/home/dzul/.local/share/uv/tools/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+ansible [core 2.22.1]

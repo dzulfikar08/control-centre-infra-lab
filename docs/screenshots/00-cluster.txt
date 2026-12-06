@@ -1,0 +1,13 @@
+$ kubectl get nodes -L ccl/site -o wide | awk '{print $1, $2, $5, $6, $NF}' | column -t
+NAME               STATUS  VERSION  INTERNAL-IP  SITE
+ccl-control-plane  Ready   v1.37.0  172.21.0.4   core
+ccl-worker         Ready   v1.37.0  172.21.0.5   main
+ccl-worker2        Ready   v1.37.0  172.21.0.3   backup
+$ docker ps --filter label=ccl-lab=1 --filter name=ccl-registry --format '{{.Names}}  {{.Image}}  {{.Ports}}'
+ccl-registry  registry:2.8.3  127.0.0.1:5001->5000/tcp
+$ kubectl -n kube-system get ds kindnet -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+docker.io/kindest/kindnetd:v20260820-69b56db7
+$ docker exec ccl-worker cat /etc/containerd/certs.d/quay.io/hosts.toml
+[host."http://ccl-registry:5000/v2/quay.io"]
+  capabilities = ["pull", "resolve"]
+  override_path = true

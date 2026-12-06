@@ -1,0 +1,12 @@
+$ curl -s localhost:5001/v2/_catalog
+{"repositories":["ccl/app","docker.io/library/busybox","docker.io/library/postgres"]}
+$ kubectl run mirror-proof --image=busybox:1.37 --restart=Never --command -- echo 'hello from an image served by ccl-registry'
+pod/mirror-proof created
+$ kubectl wait --for=jsonpath='{.status.phase}'=Succeeded pod/mirror-proof --timeout=60s
+pod/mirror-proof condition met
+$ kubectl logs mirror-proof
+hello from an image served by ccl-registry
+$ docker logs ccl-registry 2>&1 | grep 'busybox/manifests' | grep -o 'useragent="containerd[^"]*"' | sort | uniq -c
+      4 useragent="containerd/v2.3.4"
+$ kubectl delete pod mirror-proof --now
+pod "mirror-proof" deleted from default namespace
