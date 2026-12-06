@@ -12,3 +12,11 @@ tls:
   issuer: ccl-site-ca    # customer-site-ca = "customer brings own CA" (scripts/customer-ca.sh)
   # trustBundle: |       # used during a CA change (scripts/ca-switch.sh); a production site keeps it
   #   <root PEMs>        # permanently, with roots generated offline (docs/05)
+field:
+  imageTag: v2           # M7: RTUs/field simulator are not part of a control-centre release
+upgrade:
+  orderedWaves: true     # M7: backup site, then main site, then apps, then HMI
+scadaFe:
+  shutdownGraceSeconds: 5
+hmi:
+  shutdownGraceSeconds: 5
