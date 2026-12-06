@@ -9,8 +9,8 @@ hardening:
   podSecurityLevel: restricted
 tls:
   enabled: true
-  issuer: customer-site-ca
-  trustBundle: |   # phase 1: old + new root
+  issuer: ccl-site-ca
+  trustBundle: |   # phase 2: new issuer, still trusting both roots
     -----BEGIN CERTIFICATE-----
     MIICGjCCAaCgAwIBAgIUSUmPfoyHUZHFbIVRUUSKn48kLLAwCgYIKoZIzj0EAwMw
     PDEYMBYGA1UECgwPRXhhbXBsZSBVdGlsaXR5MSAwHgYDVQQDDBdFeGFtcGxlIFV0

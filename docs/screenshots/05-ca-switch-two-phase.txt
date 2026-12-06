@@ -1,2 +1,5 @@
 $ scripts/ca-switch.sh ccl-site-ca /tmp/customer-root.pem /tmp/vendor-root.pem
 # phase 1 (t=0): trust BOTH roots
+  every pod trusts both roots after 68 s
+  historian reloaded its CA file
+# phase 2 (t=70s): issuer customer-site-ca -> ccl-site-ca
