@@ -1,7 +1,7 @@
 # Site PKI (vendor-default variant). Chain: lab root CA (10 y) -> site intermediate CA (90 d) -> leaf (1 h).
 # Workloads are only ever issued from an INTERMEDIATE; the root signs intermediates and nothing else.
-# Variant "customer brings own CA": the ClusterIssuer customer-site-ca uses an intermediate signed by
-# the customer's offline root (scripts/customer-ca.sh); switch with tls.issuer in site Git.
+# Variant "customer brings own CA": scripts/customer-ca.sh imports an intermediate signed by the
+# customer's offline root and creates the ClusterIssuer customer-site-ca; switch with tls.issuer in site Git.
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata: {name: ccl-selfsigned}
@@ -41,9 +41,3 @@ apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata: {name: ccl-site-ca}
 spec: {ca: {secretName: ccl-site-intermediate}}
----
-# Customer-provided intermediate (secret created by scripts/customer-ca.sh; not Ready until then)
-apiVersion: cert-manager.io/v1
-kind: ClusterIssuer
-metadata: {name: customer-site-ca}
-spec: {ca: {secretName: customer-site-intermediate}}

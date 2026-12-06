@@ -22,4 +22,11 @@ kubectl -n cert-manager create secret generic customer-site-intermediate --type=
   --from-file=tls.crt=$D/site.crt --from-file=tls.key=$D/site.key --from-file=ca.crt=$D/root.crt \
   --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 echo "imported: intermediate cert+key and the customer ROOT CERT (no root key) -> cert-manager/customer-site-intermediate"
+kubectl apply -f - >/dev/null <<'YAML'
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata: {name: customer-site-ca}
+spec: {ca: {secretName: customer-site-intermediate}}
+YAML
+kubectl wait clusterissuer customer-site-ca --for=condition=Ready --timeout=60s >/dev/null
 kubectl get clusterissuer customer-site-ca
