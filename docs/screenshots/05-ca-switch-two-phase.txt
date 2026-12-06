@@ -1,0 +1,2 @@
+$ scripts/ca-switch.sh ccl-site-ca /tmp/customer-root.pem /tmp/vendor-root.pem
+# phase 1 (t=0): trust BOTH roots
