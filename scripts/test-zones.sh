@@ -20,16 +20,25 @@ TESTS=(
 )
 probe='import socket,sys
 try:
-    socket.create_connection((sys.argv[1], int(sys.argv[2])), timeout=3).close(); print("ALLOWED")
-except Exception as e:
-    print("BLOCKED" if isinstance(e, (TimeoutError, socket.timeout, ConnectionRefusedError, OSError)) else "ERROR")'
+    addr = socket.getaddrinfo(sys.argv[1], int(sys.argv[2]), proto=socket.IPPROTO_TCP)[0][4]
+except OSError:
+    print("DNSFAIL"); sys.exit()
+try:
+    socket.create_connection(addr, timeout=3).close(); print("ALLOWED")
+except (TimeoutError, socket.timeout):
+    print("BLOCKED timeout")
+except ConnectionRefusedError:
+    print("BLOCKED refused")
+except OSError as e:
+    print("BLOCKED", type(e).__name__)'
 fail=0
-printf '%-8s %-8s %-5s %-58s %s\n' RESULT EXPECT "" "FLOW" "WHY"
+printf '%-16s %-8s %-5s %-58s %s\n' RESULT EXPECT "" "FLOW" "WHY"
 for t in "${TESTS[@]}"; do
   read -r exp ns src host port why <<< "$t"
-  got=$(kubectl -n "$ns" exec "$src" -- python -c "$probe" "$host" "$port" 2>/dev/null | tail -1)
+  out=$(kubectl -n "$ns" exec "$src" -- python -c "$probe" "$host" "$port" 2>/dev/null | tail -1)
+  got=${out%% *}; how=${out#"$got"}
   [ "$got" = "$exp" ] && ok=PASS || { ok=FAIL; fail=$((fail+1)); }
-  printf '%-8s %-8s %-5s %-58s %s\n' "$got" "$exp" "$ok" "${ns#ccl-}/${src#deploy/} -> ${host%%.svc}:$port" "$why"
+  printf '%-16s %-8s %-5s %-58s %s\n' "$got$how" "$exp" "$ok" "${ns#ccl-}/${src#deploy/} -> ${host%%.svc}:$port" "$why"
 done
 echo; echo "$(( ${#TESTS[@]} - fail ))/${#TESTS[@]} flows as expected"
 exit $fail

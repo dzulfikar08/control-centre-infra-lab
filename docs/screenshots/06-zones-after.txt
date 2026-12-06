@@ -1,0 +1,18 @@
+$ kubectl get netpol -n ccl-field -n ccl-control --no-headers 2>/dev/null | head -0
+$ scripts/test-zones.sh
+RESULT           EXPECT         FLOW                                                       WHY
+ALLOWED          ALLOWED  PASS  dmz/hmi -> scada-fe.ccl-control:8080                       C2 DMZ->control read API
+ALLOWED          ALLOWED  PASS  control/scada-fe-main -> rtu-sub-hv.ccl-field:2404         C1 control->field IEC 104
+ALLOWED          ALLOWED  PASS  enterprise/enterprise-client -> hmi.ccl-dmz:8080           C3 enterprise->DMZ web
+ALLOWED          ALLOWED  PASS  control/gridapps -> historian.ccl-control:5432             control internal: historian
+ALLOWED          ALLOWED  PASS  control/gridapps -> scada-fe-cmd.ccl-control:8081          control internal: commands
+BLOCKED timeout  BLOCKED  PASS  enterprise/enterprise-client -> scada-fe.ccl-control:8080  enterprise may not skip the DMZ
+BLOCKED timeout  BLOCKED  PASS  enterprise/enterprise-client -> rtu-feeder1.ccl-field:2404 enterprise -> field
+BLOCKED timeout  BLOCKED  PASS  dmz/hmi -> rtu-feeder1.ccl-field:2404                      DMZ -> field
+BLOCKED timeout  BLOCKED  PASS  dmz/hmi -> historian.ccl-control:5432                      DMZ -> historian
+BLOCKED timeout  BLOCKED  PASS  dmz/hmi -> scada-fe-cmd.ccl-control:8081                   DMZ -> command port (read-only HMI)
+BLOCKED timeout  BLOCKED  PASS  field/gridsim -> historian.ccl-control:5432                field never initiates
+BLOCKED timeout  BLOCKED  PASS  field/gridsim -> hmi.ccl-dmz:8080                          field -> DMZ
+BLOCKED timeout  BLOCKED  PASS  dmz/hmi -> kubernetes.default:443                          DMZ -> Kubernetes API
+
+13/13 flows as expected
