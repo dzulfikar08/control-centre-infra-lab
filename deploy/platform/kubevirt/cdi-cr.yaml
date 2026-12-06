@@ -1,0 +1,16 @@
+# CDI: imports VM disks into PVCs (HTTP, registry, upload)
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: CDI
+metadata:
+  name: cdi
+spec:
+  config:
+    featureGates:
+    - HonorWaitForFirstConsumer
+  imagePullPolicy: IfNotPresent
+  infra:
+    nodeSelector:
+      ccl/site: main
+  workload:
+    nodeSelector:
+      ccl/site: main

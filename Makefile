@@ -72,3 +72,16 @@ cert-report: ## M5: certificate inventory + expiry check
 
 cert-rotate: ## M5: force-renew all control-zone certificates and show old/new serials
 	scripts/cert-rotate-test.sh
+
+## --- M2 KVM -> KubeVirt ---------------------------------------------------------
+kvm-up: ## M2: start the legacy KVM host container (libvirt + QEMU/KVM + sshd)
+	scripts/kvm-up.sh
+
+kvm-provision: ## M2: provision legacy-app-01 on KVM with Ansible
+	scripts/kvm-provision.sh
+
+kubevirt: ## M2: install KubeVirt + CDI (images from the site registry)
+	scripts/kubevirt-up.sh
+
+migrate-vm: ## M2: cold-migrate legacy-app-01 from KVM into KubeVirt (timed)
+	scripts/migrate-vm.sh

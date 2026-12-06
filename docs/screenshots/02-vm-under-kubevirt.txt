@@ -1,0 +1,18 @@
+$ kubectl -n ccl-vms get vm,vmi,dv
+NAME                                       AGE   STATUS    READY
+virtualmachine.kubevirt.io/legacy-app-01   56s   Running   True
+
+NAME                                               AGE   PHASE     IP            NODENAME     READY
+virtualmachineinstance.kubevirt.io/legacy-app-01   56s   Running   10.244.2.74   ccl-worker   True
+
+NAME                                            PHASE       PROGRESS   RESTARTS   AGE
+datavolume.cdi.kubevirt.io/legacy-app-01-root   Succeeded   100.0%                56s
+datavolume.cdi.kubevirt.io/legacy-app-01-seed   Succeeded   100.0%                56s
+$ kubectl -n ccl-vms get pod -l kubevirt.io/domain=legacy-app-01 -o wide | awk '{print $1, $2, $3, $7}'
+NAME READY STATUS NODE
+virt-launcher-legacy-app-01-wh6d4 2/2 Running ccl-worker
+$ kubectl -n ccl-vms exec $(kubectl -n ccl-vms get pod -l kubevirt.io/domain=legacy-app-01 -o name) -c compute -- sh -c 'virsh -c qemu+unix:///session?socket=/var/run/libvirt/virtqemud-sock dumpxml 1 2>/dev/null | grep -m1 "domain type"'
+<domain type='kvm' id='1'>
+$ virtctl ssh -n ccl-vms -i secrets/kvm/id_ed25519 -l cirros --known-hosts=/tmp/ccl-kh -t '-o StrictHostKeyChecking=no' -t '-o UserKnownHostsFile=/dev/null' -t '-o LogLevel=ERROR' vmi/legacy-app-01 -c 'echo inside: $(hostname); cat commissioned.txt'
+inside: legacy-app-01
+legacy-app-01 commissioned on KVM host kvm-host-01 by Ansible at 2026-12-06T19:08:05Z

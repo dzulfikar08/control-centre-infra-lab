@@ -68,6 +68,13 @@
       register: marker
       changed_when: "'changed' in marker.stdout"
 
+    - name: Install the operations SSH key in the guest (key-based access, like any managed server)
+      ansible.builtin.shell: |
+        sshpass -p gocubsgo ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null cirros@{{ vm_ip.stdout }} \
+          'mkdir -p .ssh && chmod 700 .ssh && grep -q ccl-ansible .ssh/authorized_keys 2>/dev/null || { echo "{{ lookup('file', '../secrets/kvm/id_ed25519.pub') }}" >> .ssh/authorized_keys; chmod 600 .ssh/authorized_keys; sync; echo changed; }'
+      register: key
+      changed_when: "'changed' in key.stdout"
+
     - name: Report
       ansible.builtin.debug:
         msg: "{{ vm_name }} running at {{ vm_ip.stdout }} - {{ marker.stdout_lines[-1] }}"

@@ -1,0 +1,64 @@
+# Target side of the migration: the same VM, now a Kubernetes object (KubeVirt).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ccl-vms
+  labels: {ccl/zone: control, pod-security.kubernetes.io/enforce: privileged, pod-security.kubernetes.io/warn: baseline}
+---
+# The legacy host's export directory, reached by a cluster name (selector-less Service + EndpointSlice)
+apiVersion: v1
+kind: Service
+metadata: {name: kvm-export, namespace: ccl-vms}
+spec: {ports: [{name: http, port: 80, targetPort: 8088}]}
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata: {name: kvm-export-1, namespace: ccl-vms, labels: {kubernetes.io/service-name: kvm-export}}
+addressType: IPv4
+ports: [{name: http, port: 8088}]
+endpoints: [{addresses: ["__KVM_IP__"]}]
+---
+# CDI imports each disk over HTTP into a PVC (MTV does the same per disk, at scale, from vSphere/oVirt/OpenStack)
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: legacy-app-01-root
+  namespace: ccl-vms
+  annotations: {cdi.kubevirt.io/storage.bind.immediate.requested: "true"}
+spec:
+  source: {http: {url: "http://kvm-export.ccl-vms.svc/legacy-app-01.qcow2"}}
+  storage: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1200Mi}}}
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: legacy-app-01-seed
+  namespace: ccl-vms
+  annotations: {cdi.kubevirt.io/storage.bind.immediate.requested: "true"}
+spec:
+  source: {http: {url: "http://kvm-export.ccl-vms.svc/legacy-app-01-seed.iso"}}
+  storage: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 64Mi}}}
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: legacy-app-01
+  namespace: ccl-vms
+  labels: {app: legacy-app-01, ccl/migrated-from: kvm-host-01}
+spec:
+  runStrategy: Always
+  template:
+    metadata: {labels: {kubevirt.io/domain: legacy-app-01, app: legacy-app-01}}
+    spec:
+      domain:
+        cpu: {cores: 1}
+        memory: {guest: 256Mi}
+        devices:
+          disks:
+            - {name: root, disk: {bus: virtio}}
+            - {name: seed, cdrom: {bus: sata, readonly: true}}
+          interfaces: [{name: default, masquerade: {}}]
+      networks: [{name: default, pod: {}}]
+      volumes:
+        - {name: root, dataVolume: {name: legacy-app-01-root}}
+        - {name: seed, dataVolume: {name: legacy-app-01-seed}}

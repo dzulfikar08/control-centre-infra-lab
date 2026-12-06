@@ -1,2 +1,2 @@
 date,name,value,unit,note
-2026-12-07T01:30:45+07:00,provision_s,24.3,s,ansible: copy image, disk, seed, network, define, start, wait SSH, commission
+2026-12-07T02:08:06+07:00,provision_s,23.7,s,ansible: copy image, disk, seed, network, define, start, wait SSH, commission

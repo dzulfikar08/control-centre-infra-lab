@@ -1,0 +1,22 @@
+$ kubectl -n kubevirt get kv kubevirt -o jsonpath='{.status.phase} {.status.observedKubeVirtVersion}{"\n"}'
+Deployed v1.10.0
+$ kubectl get pods -n kubevirt -o wide --no-headers | awk '{print $1, $3, $7}' | column -t
+virt-api-6944b4cdd6-kkvlg                  Running  ccl-worker
+virt-controller-ff554cb46-mnsfx            Running  ccl-worker
+virt-exportproxy-6bf8749854-ppbfk          Running  ccl-worker
+virt-handler-j748p                         Running  ccl-worker
+virt-operator-6d4dd9c5c5-jn77k             Running  ccl-control-plane
+virt-operator-6d4dd9c5c5-kg7kf             Running  ccl-control-plane
+virt-template-apiserver-845b758c94-c6skm   Running  ccl-worker
+virt-template-controller-76f75fc477-p9pcj  Running  ccl-worker
+$ kubectl get pods -n cdi -o wide --no-headers | awk '{print $1, $3, $7}' | column -t
+cdi-apiserver-59f6497d8d-drw6s   Running  ccl-worker
+cdi-deployment-7d546969bf-dt8p5  Running  ccl-worker
+cdi-operator-59fff46946-njl5q    Running  ccl-worker2
+cdi-uploadproxy-bd84cc7f7-dmrwc  Running  ccl-worker
+$ kubectl get node ccl-worker -o jsonpath='{.status.allocatable}' | tr ',' '\n' | grep kubevirt
+"devices.kubevirt.io/kvm":"1k"
+"devices.kubevirt.io/sev":"0"
+"devices.kubevirt.io/tun":"1k"
+"devices.kubevirt.io/vhost-net":"1k"
+"devices.kubevirt.io/vhost-vsock":"1k"

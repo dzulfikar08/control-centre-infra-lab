@@ -1,0 +1,13 @@
+quay.io/kubevirt/virt-operator:v1.10.0
+quay.io/kubevirt/virt-api:v1.10.0
+quay.io/kubevirt/virt-controller:v1.10.0
+quay.io/kubevirt/virt-handler:v1.10.0
+quay.io/kubevirt/virt-launcher:v1.10.0
+quay.io/kubevirt/cdi-operator:v1.67.0
+quay.io/kubevirt/cdi-controller:v1.67.0
+quay.io/kubevirt/cdi-apiserver:v1.67.0
+quay.io/kubevirt/cdi-uploadproxy:v1.67.0
+quay.io/kubevirt/cdi-importer:v1.67.0
+quay.io/kubevirt/virt-exportproxy:v1.10.0
+quay.io/kubevirt/virt-template-apiserver:v0.3.0
+quay.io/kubevirt/virt-template-controller:v0.3.0

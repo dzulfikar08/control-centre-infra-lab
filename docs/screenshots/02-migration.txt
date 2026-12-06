@@ -1,0 +1,36 @@
+[step 01] Source: shut down and export the disks (Ansible)
+$ bash -c cd ansible && ansible-playbook kvm-export.yml | grep -E 'msg|SHA|qcow2|iso|RECAP' -A0 | tail -6
+/home/dzul/.local/share/uv/tools/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+--
+    - -rw-r--r--    1 root     root           175 Dec  6 19:24 SHA256SUMS
+    - -rw-r--r--    1 root     root        378880 Dec  6 19:24 legacy-app-01-seed.iso
+    - -rw-r--r--    1 root     root      31653888 Dec  6 19:24 legacy-app-01.qcow2
+--
+PLAY RECAP *********************************************************************
+  -> 9.0 s
+[step 02] Target: create namespace, export endpoint, DataVolumes, VirtualMachine
+$ bash -c sed 's/__KVM_IP__/172.21.0.7/' deploy/vms/legacy-app-01.yaml | kubectl apply -f -
+namespace/ccl-vms created
+service/kvm-export created
+endpointslice.discovery.k8s.io/kvm-export-1 created
+datavolume.cdi.kubevirt.io/legacy-app-01-root created
+datavolume.cdi.kubevirt.io/legacy-app-01-seed created
+virtualmachine.kubevirt.io/legacy-app-01 created
+  -> 0.4 s
+[step 03] Wait: CDI imports both disks
+$ bash -c kubectl -n ccl-vms wait dv/legacy-app-01-root dv/legacy-app-01-seed --for=condition=Ready --timeout=600s
+datavolume.cdi.kubevirt.io/legacy-app-01-root condition met
+datavolume.cdi.kubevirt.io/legacy-app-01-seed condition met
+  -> 14.7 s
+[step 04] Wait: the VM is running under KubeVirt
+$ kubectl -n ccl-vms wait vmi/legacy-app-01 --for=condition=Ready --timeout=300s
+virtualmachineinstance.kubevirt.io/legacy-app-01 condition met
+  -> 4.5 s
+[step 05] Wait: SSH answers inside the migrated VM
+  -> 11.6 s
+[step 06] Verify: the data commissioned on KVM is there
+legacy-app-01: legacy-app-01 commissioned on KVM host kvm-host-01 by Ansible at 2026-12-06T19:08:05Z
+  -> 0.1 s
+MIGRATED: total 40.6 s, service downtime 40.4 s
+exit=0

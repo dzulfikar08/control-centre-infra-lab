@@ -1,0 +1,3 @@
+date,name,value,unit,note
+2026-12-07T02:25:31+07:00,cold_migration_downtime_s,40.4,s,guest off on KVM -> SSH answering under KubeVirt (cold migration: shutdown, export, import, boot)
+2026-12-07T02:25:31+07:00,total_s,40.6,s,shutdown + export + import + boot + verify

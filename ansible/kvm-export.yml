@@ -1,0 +1,21 @@
+# Cold migration, source side: stop the VM cleanly and export its disks for the target platform.
+- name: Export legacy-app-01 for migration
+  hosts: kvm_hosts
+  gather_facts: false
+  vars: {vm_name: legacy-app-01, img: /var/lib/libvirt/images}
+  tasks:
+    - name: Graceful shutdown (ACPI), wait until the domain is off
+      ansible.builtin.shell: |
+        virsh domstate {{ vm_name }} | grep -q 'shut off' && exit 0
+        virsh shutdown {{ vm_name }} >/dev/null
+        for i in $(seq 1 60); do virsh domstate {{ vm_name }} | grep -q 'shut off' && { echo changed; exit 0; }; sleep 2; done
+        echo "guest did not shut down"; exit 1
+      register: stop
+      changed_when: "'changed' in stop.stdout"
+    - name: Export the disks (compressed qcow2 + the NoCloud seed) with checksums
+      ansible.builtin.shell: |
+        qemu-img convert -c -O qcow2 {{ img }}/{{ vm_name }}.qcow2 /srv/export/{{ vm_name }}.qcow2
+        cp {{ img }}/{{ vm_name }}-seed.iso /srv/export/
+        cd /srv/export && sha256sum {{ vm_name }}.qcow2 {{ vm_name }}-seed.iso > SHA256SUMS && ls -l
+      register: export
+    - ansible.builtin.debug: {msg: "{{ export.stdout_lines }}"}

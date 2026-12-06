@@ -15,10 +15,12 @@ Max memory:     262144 KiB
 
  Name       MAC address          Protocol     Address
 -------------------------------------------------------------------------------
- vnet0      52:54:00:14:00:45    ipv4         192.168.122.196/24
+ vnet0      52:54:00:9b:2e:00    ipv4         192.168.122.136/24
 
-qemu-img: Could not open '/var/lib/libvirt/images/legacy-app-01.qcow2': Failed to get shared "write" lock
-Is another process using the image [/var/lib/libvirt/images/legacy-app-01.qcow2]?
---- inside the VM (192.168.122.196):
+file format: qcow2
+virtual size: 1 GiB (1073741824 bytes)
+disk size: 50.9 MiB
+    disk size: 50.9 MiB
+--- inside the VM (192.168.122.136):
 legacy-app-01, kernel 5.15.0-117-generic
-legacy-app-01 commissioned on KVM host legacy-app-01 by Ansible at 2026-12-06T18:30:45Z
+legacy-app-01 commissioned on KVM host kvm-host-01 by Ansible at 2026-12-06T19:08:05Z
