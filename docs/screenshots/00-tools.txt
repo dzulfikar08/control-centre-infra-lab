@@ -13,6 +13,6 @@ $ crane version
 $ trivy --version | head -1
 Version: 0.77.0
 $ ansible --version | head -1
-/home/dzul/.local/share/uv/tools/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+~/.local/share/uv/tools/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
   from cryptography.hazmat.primitives.asymmetric.dsa import (
 ansible [core 2.22.1]

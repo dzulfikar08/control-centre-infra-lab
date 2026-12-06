@@ -93,6 +93,17 @@ Argo CD `nodePort` (switched to a JSON patch); `git bundle` has no `HEAD`, so th
 selector-less `Service` + `EndpointSlice`, the standard way to give an external system a cluster
 name.
 
+### Later findings (clean runs at the end of the lab)
+
+- **Bundle format matters.** The first bundle stored images as docker-archive tarballs (`crane pull`). An
+  upstream image (`cdi-operator`) has an *uncompressed* layer; the docker-archive format doesn't keep media
+  types, the layer was re-labelled gzip on push, and the node failed with `archive/tar: invalid tar header`. The
+  bundle now stores **OCI image layouts** (`crane pull --format oci`), which keep media types. Same idea as
+  oc-mirror's OCI archives.
+- **Final configuration install:** with TLS, hardening, zones, ordered upgrade waves and 22 images (incl. KubeVirt) the
+  one-command install took **160.5 s and 211.0 s** on two clean runs (image load 35 s; Argo sync with certificate
+  issuance and waves up to 139 s). Still 1 command.
+
 ## What differs on real OpenShift
 
 - **oc-mirror** builds the bundle (`ImageSetConfiguration`: release payload, operator catalogs,

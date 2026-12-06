@@ -53,10 +53,10 @@ flowchart TB
 
 | Topic | Before | After |
 |---|---|---|
-| Install (fresh site) | 14 manual steps, 81–84 s, internet needed | **1 command**, 71–85 s, **egress blocked** |
+| Install (fresh site) | 14 manual steps, 81–84 s, internet needed | **1 command**, 71–85 s, **egress blocked** (211 s for the final config: 22 images, TLS, ordered waves) |
 | Upgrade | 14 manual steps | **2 actions** (import images, one-line Git commit) |
 | Upgrade downtime (HMI probed every 0.25 s) | 10 failed requests, 6.0 s outage | **0 failed, 0 s** |
-| Main → backup failover (site frozen) | never failed over (TCP keepalive fooled by a hung node) | **9.7 s** (lease + fencing); EMS/FLISR 62 s |
+| Main → backup failover (site frozen) | never failed over (TCP keepalive fooled by a hung node) | **8.2–9.7 s** (lease + fencing); EMS/FLISR 62 s |
 | Certificate rotation (1 h certs, 2,031 probes) | – | **0 failed connections** |
 | Switch to a customer CA | naive: 12 failed connections in 26.4 s | two-phase: **0** |
 | Passwords between services | 1 shared | **0** (client certificates) |
@@ -64,7 +64,7 @@ flowchart TB
 | Pods violating Pod Security "restricted" | 8 / 8 | **0** |
 | Forbidden inter-zone flows that connect | 8 / 8 | **0** (13/13 tests) |
 | Fixable HIGH CVEs in the running image | 7 | **0**, CVE → patched in **67.3 s**, digest-verified |
-| KVM VM → KubeVirt (cold migration) | – | **40.4 s** downtime, data verified |
+| KVM VM → KubeVirt (cold migration) | – | **40.4–51.0 s** downtime, data verified |
 
 The PM view of these numbers: [KPI sheet](docs/pm/kpi-sheet.md) · [12-month roadmap](docs/pm/roadmap-12-months.md) ·
 [IEC 62443-3-3 compliance matrix](docs/pm/tender-compliance-matrix.md) · [first 90 days](docs/pm/first-90-days.md)
@@ -112,10 +112,23 @@ which is how the step counts above are measured.
 
 ## Footprint (honest)
 
-Measured while everything (including KubeVirt) was running: ~2.5–3 GB RAM; disk ≈ 15 GB, mostly the
-three kind nodes' image stores (≈ 6.5 GB, each node keeps its own copy, incl. ~0.9 GB kind preloads),
-the site registry (≈ 3 GB), the offline bundle (2.4 GB, half of it KubeVirt) and the Trivy DB (1.8 GB).
-That is well above the 8 GB I aimed for. `make down` + `make clean` return it to zero.
+Measured with everything running (incl. KubeVirt, the migrated VM and the KVM host): **4.5 GB RAM**.
+Disk while running: **≈ 19 GB**, well over the 8 GB I aimed for. The three kind nodes' image stores are 9.7 GB
+(each node keeps its own copy, plus ~0.9 GB of kind preloads per node); then the site registry 2.3 GB, the
+offline bundle 2.4 GB (half of it KubeVirt), local images 2.5 GB and the Trivy DB 1.8 GB.
+At rest after `make down` only the bundle remains (2.4 GB); `make clean` removes that too. Ways to shrink it:
+two nodes instead of three, bundle without KubeVirt (`WITH_KUBEVIRT=0`), a slimmer KVM host image.
+
+## Verified from clean
+
+On 2026-12-07: `make down && make up` (base images kept), then the checks of every milestone, all on the
+fresh site with egress blocked: Argo CD Synced/Healthy, 13/13 zone flows, 0 certificates needing attention,
+kube-bench 2/0 FAIL, FLISR restore 21.6 s, failover 8.2 s, KubeVirt + CDI from the bundle, migration with data
+verified (51.0 s downtime). `make up` took 5 min 40 s (the GitOps install 211 s, of which 139 s Argo syncing
+the ordered waves and issuing certificates).
+
+![status](docs/screenshots/08-status-clean-run.png)
+*`make status` on the fresh site.*
 
 ## Versions
 

@@ -1,0 +1,50 @@
+$ scripts/status.sh 2>/dev/null | grep -vE '^ *$' | head -60
+NAME                STATUS   ROLES           AGE     VERSION   SITE
+ccl-control-plane   Ready    control-plane   9m18s   v1.37.0   core
+ccl-worker          Ready    <none>          9m2s    v1.37.0   main
+ccl-worker2         Ready    <none>          9m2s    v1.37.0   backup
+== ccl-field
+  gridsim-6468ff64bf-6zm7g                         Running    ccl-control-plane
+== ccl-control
+  gridapps-7fbbbfd6cf-xslt7                        Running    ccl-worker
+  historian-0                                      Running    ccl-control-plane
+  scada-fe-backup-65d5cb495b-pg9x8                 Running    ccl-worker2
+  scada-fe-main-6f5898bcb7-knw9r                   Running    ccl-worker
+== ccl-dmz
+  hmi-6c58948b86-bgmnf                             Running    ccl-worker2
+  hmi-6c58948b86-r8f77                             Running    ccl-worker
+== ccl-enterprise
+  enterprise-client-76f9457848-9wsxp               Running    ccl-worker2
+== ccl-vms
+  virt-launcher-legacy-app-01-fph74                Running    ccl-worker
+== argocd
+  argocd-application-controller-0                  Running    ccl-worker
+  argocd-redis-7b9f7b78dd-lnk8k                    Running    ccl-worker
+  argocd-repo-server-867cf7b956-rlb2c              Running    ccl-worker2
+  argocd-server-854cd5596c-wl5zf                   Running    ccl-worker
+== cert-manager
+  cert-manager-64497b768f-n2xsd                    Running    ccl-worker2
+  cert-manager-cainjector-b7d8cdb95-zskpf          Running    ccl-worker2
+  cert-manager-webhook-58fc97f776-g9pl5            Running    ccl-worker
+== kubevirt
+  virt-api-6944b4cdd6-djwhm                        Running    ccl-worker
+  virt-controller-ff554cb46-v892c                  Running    ccl-worker
+  virt-exportproxy-6bf8749854-d8z2g                Running    ccl-worker
+  virt-handler-6dtdj                               Running    ccl-worker
+  virt-operator-6d4dd9c5c5-bhsmp                   Running    ccl-control-plane
+  virt-operator-6d4dd9c5c5-p5t2m                   Running    ccl-control-plane
+  virt-template-apiserver-845b758c94-bcfks         Running    ccl-worker
+  virt-template-controller-76f75fc477-cjqbx        Running    ccl-worker
+== cdi
+  cdi-apiserver-59f6497d8d-6nmxb                   Running    ccl-worker
+  cdi-deployment-7d546969bf-84hvp                  Running    ccl-worker
+  cdi-operator-59fff46946-9p77m                    Running    ccl-worker2
+  cdi-uploadproxy-bd84cc7f7-k8ft8                  Running    ccl-worker
+HMI: leader site=backup, data age 0.5 s  -> http://127.0.0.1:28080/
+  ccl-kvm 28.89MiB / 30.57GiB
+  ccl-git 18.66MiB / 30.57GiB
+  ccl-control-plane 2.186GiB / 30.57GiB
+  ccl-worker 1.678GiB / 30.57GiB
+  ccl-worker2 622.5MiB / 30.57GiB
+  ccl-registry 28.38MiB / 30.57GiB
+disk free on /home: 13G

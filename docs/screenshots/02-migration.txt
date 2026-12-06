@@ -1,6 +1,6 @@
 [step 01] Source: shut down and export the disks (Ansible)
 $ bash -c cd ansible && ansible-playbook kvm-export.yml | grep -E 'msg|SHA|qcow2|iso|RECAP' -A0 | tail -6
-/home/dzul/.local/share/uv/tools/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+~/.local/share/uv/tools/ansible-core/lib/python3.13/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
   from cryptography.hazmat.primitives.asymmetric.dsa import (
 --
     - -rw-r--r--    1 root     root           175 Dec  6 19:24 SHA256SUMS
