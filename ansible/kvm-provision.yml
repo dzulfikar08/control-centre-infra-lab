@@ -1,0 +1,73 @@
+# Legacy way: provision a VM on a plain KVM/libvirt host over SSH.
+- name: Provision the legacy application VM on KVM
+  hosts: kvm_hosts
+  gather_facts: false
+  vars:
+    vm_name: legacy-app-01
+    vm_memory_mib: 256
+    base_image: ../.cache/images/cirros-0.6.3-x86_64-disk.img
+    vm_disk: /var/lib/libvirt/images/{{ vm_name }}.qcow2
+    vm_seed: /var/lib/libvirt/images/{{ vm_name }}-seed.iso
+  tasks:
+    - name: Copy the approved base image to the hypervisor
+      ansible.builtin.copy: {src: "{{ base_image }}", dest: /var/lib/libvirt/images/base-cirros-0.6.3.img, mode: "0644"}
+
+    - name: Create the VM disk (qcow2, 1 GiB)
+      ansible.builtin.shell: |
+        qemu-img convert -O qcow2 /var/lib/libvirt/images/base-cirros-0.6.3.img {{ vm_disk }}
+        qemu-img resize {{ vm_disk }} 1G
+      args: {creates: "{{ vm_disk }}"}
+
+    - name: Create the cloud-init NoCloud seed (instance identity; without it the guest waits minutes for a metadata server)
+      ansible.builtin.shell: |
+        d=$(mktemp -d)
+        printf '{"instance-id": "{{ vm_name }}", "local-hostname": "{{ vm_name }}"}\n' > $d/meta-data   # CirrOS parses JSON
+        printf '#!/bin/sh\necho "seeded by NoCloud" > /etc/motd\n' > $d/user-data
+        xorriso -as mkisofs -quiet -V cidata -J -r -o {{ vm_seed }} $d/user-data $d/meta-data
+        rm -rf $d
+      args: {creates: "{{ vm_seed }}"}
+
+    - name: Ensure the libvirt NAT network is active
+      ansible.builtin.shell: |
+        virsh net-info default >/dev/null 2>&1 || virsh net-define /usr/share/libvirt/networks/default.xml
+        virsh net-info default | grep -q 'Active: *yes' || { virsh net-start default; echo changed; }
+        virsh net-autostart default >/dev/null
+      register: net
+      changed_when: "'changed' in net.stdout"
+
+    - name: Define the domain
+      ansible.builtin.shell: |
+        virsh dominfo {{ vm_name }} >/dev/null 2>&1 && exit 0
+        cat > /tmp/{{ vm_name }}.xml <<'XML'
+        {{ lookup('template', 'templates/domain.xml.j2') }}
+        XML
+        virsh define /tmp/{{ vm_name }}.xml && echo changed
+      register: define
+      changed_when: "'changed' in define.stdout"
+
+    - name: Start the VM
+      ansible.builtin.shell: virsh domstate {{ vm_name }} | grep -q running || { virsh start {{ vm_name }}; echo changed; }
+      register: start
+      changed_when: "'changed' in start.stdout"
+
+    - name: Wait for the VM's DHCP lease
+      ansible.builtin.shell: virsh domifaddr {{ vm_name }} --source lease | awk '/ipv4/ {split($4, a, "/"); print a[1]}'
+      register: vm_ip
+      until: vm_ip.stdout | length > 0
+      retries: 60
+      delay: 2
+      changed_when: false
+
+    - name: Wait for SSH inside the VM
+      ansible.builtin.wait_for: {host: "{{ vm_ip.stdout }}", port: 22, timeout: 180}
+
+    - name: Commission the application (write its data on the VM disk)
+      ansible.builtin.shell: |
+        sshpass -p gocubsgo ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null cirros@{{ vm_ip.stdout }} \
+          'test -f commissioned.txt || { echo "legacy-app-01 commissioned on KVM host {{ inventory_hostname }} by Ansible at $(date -u +%FT%TZ)" > commissioned.txt; sync; echo changed; }; cat commissioned.txt'
+      register: marker
+      changed_when: "'changed' in marker.stdout"
+
+    - name: Report
+      ansible.builtin.debug:
+        msg: "{{ vm_name }} running at {{ vm_ip.stdout }} - {{ marker.stdout_lines[-1] }}"

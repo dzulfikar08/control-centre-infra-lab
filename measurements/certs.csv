@@ -1,0 +1,5 @@
+date,name,value,unit,note
+2026-12-07T01:31:10+07:00,rotation_probe_count,2031,probes,HMI probes 1/s, each a new mTLS DB connection, 17:53-18:28 UTC
+2026-12-07T01:31:10+07:00,rotation_probe_failures,0,count,across 2 forced (cmctl renew) + 1 natural renewal of all 3 certs
+2026-12-07T01:31:10+07:00,secret_to_pod_s,45,s,cert-manager issue (1 s) -> kubelet updates the mounted secret (45-47 s) -> Postgres reload
+2026-12-07T01:31:10+07:00,passwords_in_cluster,0,count,historian accepts only client certificates

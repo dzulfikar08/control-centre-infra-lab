@@ -1,0 +1,24 @@
+$ scripts/kvm-show.sh
+KVM host: kvm-host-01
+ Id   Name            State
+-------------------------------
+ 1    legacy-app-01   running
+
+Name:           legacy-app-01
+State:          running
+CPU(s):         1
+Max memory:     262144 KiB
+ Target   Source
+----------------------------------------------------------
+ vda      /var/lib/libvirt/images/legacy-app-01.qcow2
+ sda      /var/lib/libvirt/images/legacy-app-01-seed.iso
+
+ Name       MAC address          Protocol     Address
+-------------------------------------------------------------------------------
+ vnet0      52:54:00:14:00:45    ipv4         192.168.122.196/24
+
+qemu-img: Could not open '/var/lib/libvirt/images/legacy-app-01.qcow2': Failed to get shared "write" lock
+Is another process using the image [/var/lib/libvirt/images/legacy-app-01.qcow2]?
+--- inside the VM (192.168.122.196):
+legacy-app-01, kernel 5.15.0-117-generic
+legacy-app-01 commissioned on KVM host legacy-app-01 by Ansible at 2026-12-06T18:30:45Z

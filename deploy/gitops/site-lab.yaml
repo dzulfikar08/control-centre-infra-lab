@@ -9,4 +9,4 @@ hardening:
   podSecurityLevel: restricted
 tls:
   enabled: true          # M5: mTLS front-end/apps <-> historian, cert auth only, 1 h certificates
-  issuer: ccl-site-ca
+  issuer: customer-site-ca   # customer brings own CA (naive one-step switch)
