@@ -193,7 +193,7 @@ Memory from the cgroups and `/proc` on the nodes, one sample each ([`measurement
 How to read it:
 - **Running the VM costs about the same.** The QEMU numbers differ because QEMU only backs guest memory the guest
   has touched, and the samples were taken at different uptimes. One sample each doesn't show either one is cheaper.
-- **Per VM, KubeVirt adds roughly 45–65 MiB** of helpers, because each VM gets its own set inside its pod; on
+- **Per VM, KubeVirt adds about 47–67 MiB** of helpers (66.5 MiB, minus the 19.9 MiB a KVM host shares across its VMs), because each VM gets its own set inside its pod; on
   plain KVM those are shared.
 - **For capacity planning, the reservation matters more than usage.** The scheduler sets aside 521 MiB for a
   256 MiB VM. That overhead estimate is relatively large for a tiny VM and small for a large one.
