@@ -151,3 +151,12 @@ cloning. DataVolumes are its "PVC + where the data comes from" object.
 **Q: What does live migration need?**
 A: Shared storage the target node can attach (RWX), a compatible CPU model on both nodes, and a migration network.
 The lab's single-node local storage can't do it, by design.
+
+## After the migration: the VM is owned by GitOps
+
+The import manifest ([`deploy/vms/legacy-app-01.yaml`](../deploy/vms/legacy-app-01.yaml)) is a one-off: namespace,
+export endpoint and the two DataVolumes. The `VirtualMachine` itself lives in
+[`deploy/vms/managed/`](../deploy/vms/managed/legacy-app-01.yaml), and the last step of `make migrate-vm` hands it to
+the Argo CD app `legacy-vms` ([`deploy/gitops/application-vms.yaml`](../deploy/gitops/application-vms.yaml)). Argo CD
+adopts the running VM without restarting it. From then on, a change to the VM (more memory, another disk) is a commit
+to the site Git repo, the same as a container upgrade, and a change made by hand with `kubectl` is reverted (self-heal).
