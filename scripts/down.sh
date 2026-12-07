@@ -8,6 +8,7 @@ for c in $(docker ps -aq --filter label=ccl-lab=1); do docker rm -f "$c" >/dev/n
 for v in $(docker volume ls -q --filter name='^ccl-'); do docker volume rm "$v" >/dev/null; done
 for n in $(docker network ls -q --filter label=ccl-lab=1); do docker network rm "$n" >/dev/null; done
 docker network rm ccl-net >/dev/null 2>&1
+rm -rf /tmp/ccl-headlamp
 docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^(localhost:5001/|ccl/|ccl-)' | xargs -r docker rmi >/dev/null 2>&1
 if [ -z "${KEEP_BASE_IMAGES:-}" ]; then
   source versions.env

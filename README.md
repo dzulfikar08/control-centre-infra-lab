@@ -15,6 +15,64 @@ or based on any vendor's product, data or UI.
 ![HMI](docs/screenshots/01-hmi-flisr-restored.png)
 *The web HMI after a feeder fault: the protection trip, fault-indicator path and FLISR switching sequence, all driven over IEC 104 from a pandapower simulation.*
 
+## New to Kubernetes? The ideas in two minutes
+
+**Docker, Kubernetes, KVM, KubeVirt.**
+- **Docker** runs containers on one machine.
+- **Kubernetes** runs containers across many machines. You declare "2 HMIs, never on the same node" and it
+  places them, restarts them, moves them when a node dies and rolls out upgrades.
+- **KVM** is Linux's hypervisor. It runs full virtual machines, each with its own OS and kernel. A
+  containerised app has no kernel of its own.
+- **KubeVirt** lets Kubernetes run a KVM VM inside a pod. The VM and the app in it stay the same; only who
+  manages it changes. Red Hat sells it as OpenShift Virtualization.
+
+**What's a laptop shortcut and what's real.**
+
+| Layer | This lab | A real control centre |
+|---|---|---|
+| Machines | one laptop | physical servers |
+| Kubernetes nodes | 3 Docker containers (kind) ← the shortcut | VMs on a hypervisor, or the servers themselves |
+| Apps | containers in pods | containers in pods (the same) |
+| Legacy software that can't be containerised | a VM in a pod (KubeVirt) | a VM in a pod (OpenShift Virtualization) |
+
+That's why Argo CD shows the same kernel (the laptop's) on every node. Only the VM, which you reach by logging
+into it, has its own kernel (`5.15.0-117-generic`).
+
+**Helm and charts.** Helm is a package manager, but for running applications in a cluster rather than
+libraries in your code. A **chart** is the package: YAML templates with blanks, plus a values file that fills
+them. The grid system is the chart [`deploy/chart/gridcc`](deploy/chart/gridcc). The relationship is the same
+as npm and an npm package.
+
+**GitOps compared with a CI pipeline.**
+- A GitHub Actions deploy **pushes**: a runner with credentials to the servers runs `helm upgrade` against them.
+- GitOps **pulls**: an agent inside the cluster (Argo CD) watches a Git repo and keeps changing the cluster until
+  it matches. A manual change gets reverted. CI still builds, tests and scans the images; GitOps deploys them.
+
+An upgrade here, step by step:
+1. Change `tag: v6` to `tag: v8` in the site repo and push.
+2. Argo CD notices within 30 s and renders the chart with the new value.
+3. It sees the cluster still runs v6 and replaces the pods in order, so the HMI stays up.
+
+**Argo CD is not a Git server.** It only reads one. In an air-gapped site, Git can't be GitHub, because nothing
+inside reaches the internet. The site runs its own Git server and image registry, filled from the offline
+bundle. The lab's Git server is [56 lines](tools/gitserver/server.py) around Git's own `git http-backend`,
+enough for clone, push and pull. Pull requests are a GitHub/GitLab feature, not Git. A real site would run GitLab
+or a lighter forge such as Gitea or Forgejo.
+
+**What to look at while it runs.**
+
+| UI | URL | What it shows |
+|---|---|---|
+| Web HMI | http://127.0.0.1:28080/ | the grid, alarms, state estimation, N-1, FLISR |
+| Argo CD | https://127.0.0.1:28443/ | what's deployed from Git: apps `gridcc`, `platform-pki` and `legacy-vms` (after milestone 2) |
+| Headlamp (`make ui`) | http://127.0.0.1:28466/ | the whole cluster: nodes, pods, VMs (Custom Resources → kubevirt.io) |
+
+Kubernetes isn't only a CLI. Headlamp, Lens, k9s (a terminal UI), Rancher and the OpenShift console are all
+user interfaces for it. Argo CD only shows what it deploys.
+
+The [walkthrough post](https://dzulfikar.com/blog/how-the-grid-control-centre-lab-works/) explains every
+part with screenshots.
+
 ## Architecture
 
 ```mermaid
@@ -67,7 +125,7 @@ flowchart TB
 | Pods violating Pod Security "restricted" | 8 / 8 | **0** |
 | Forbidden inter-zone flows that connect | 8 / 8 | **0** (13/13 tests) |
 | Fixable HIGH CVEs in the running image | 7 | **0**, CVE → patched in **67.3 s**, digest-verified |
-| KVM VM → KubeVirt (cold migration) | – | **40.4–51.0 s** downtime, data verified |
+| KVM VM → KubeVirt (cold migration) | – | **40.4–51.1 s** downtime, data verified |
 
 The PM view of these numbers: [KPI sheet](docs/pm/kpi-sheet.md) · [12-month roadmap](docs/pm/roadmap-12-months.md) ·
 [IEC 62443-3-3 compliance matrix](docs/pm/tender-compliance-matrix.md) · [first 90 days](docs/pm/first-90-days.md)
@@ -97,6 +155,7 @@ disk while running, ~3 GB RAM (more with KubeVirt). No root.
 make up            # tools -> kind -> site Git -> CIS hardening -> offline bundle -> egress blocked -> GitOps install
 make status        # what runs where, RAM, disk
 open http://127.0.0.1:28080/      # HMI;  Argo CD: https://127.0.0.1:28443/
+make ui            # Kubernetes web UI (Headlamp): http://127.0.0.1:28466/
 
 make fault LINE=9  # feeder fault -> watch FLISR;  make reset-grid / make repair
 make failover      # freeze the MAIN site, measure the takeover;  make failback

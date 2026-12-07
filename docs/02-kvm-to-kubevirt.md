@@ -160,3 +160,20 @@ export endpoint and the two DataVolumes. The `VirtualMachine` itself lives in
 the Argo CD app `legacy-vms` ([`deploy/gitops/application-vms.yaml`](../deploy/gitops/application-vms.yaml)). Argo CD
 adopts the running VM without restarting it. From then on, a change to the VM (more memory, another disk) is a commit
 to the site Git repo, the same as a container upgrade, and a change made by hand with `kubectl` is reverted (self-heal).
+
+![legacy-vms](screenshots/02-argocd-legacy-vms.png)
+*The `legacy-vms` app in Argo CD: VirtualMachine → VirtualMachineInstance → the `virt-launcher` pod the VM runs in.
+The pod shows Progressing rather than Healthy because KubeVirt creates it with `restartPolicy: Never`, which Argo
+CD treats like a job; the app as a whole is Healthy.*
+
+**Is it really a VM?** The nodes, and every container, report the laptop's kernel (`7.2.11-arch1-1`); inside
+the VM `uname -r` says `5.15.0-117-generic`, and the `virt-launcher` pod runs `/usr/libexec/qemu-kvm`. Layers before
+and after the move:
+
+| | Lab | Real site |
+|---|---|---|
+| Before | laptop › container (KVM host) › VM › app | server › KVM › VM › app |
+| After | laptop › container (k8s node) › pod › VM › app | server › OpenShift node › pod › VM › app |
+
+The VM and what runs in it don't change; that's "lift and shift". Here the "app" is only a marker file in a
+CirrOS test image (which has no systemd); a real one would be a service inside the guest.

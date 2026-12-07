@@ -37,6 +37,15 @@ knowing when planning which release carries which fix.
 **Trade-off:** commit-to-running went from 33.5 s to 96.3 s, because ordered waves are slower. For a
 control centre that is the right trade.
 
+**A later real change, same path (2026-12-07):** HMI v8 (header no longer shifts between main and backup,
+colour legend, fixed panel heights, one column on phones, reloads itself after an HMI upgrade). One-line
+commit `tag: v8`; commit-to-running 64.8 s; 0 failed HMI requests in 362 probes; data never older than 2.3 s
+([output](screenshots/07-upgrade-hmi-v8.txt)). The open page was still the v6 one and needed one manual
+refresh; v8 pages reload by themselves after the next HMI upgrade.
+
+![hmi v8](screenshots/01-hmi-v8.png)
+*HMI v8 after the GitOps upgrade.*
+
 ## Part B: CVE known → patched at the site
 
 [`scripts/patch-cve.sh`](../scripts/patch-cve.sh), timed end to end, fully offline (Trivy with the lab's own DB in `.cache/trivy`, `--offline-scan`):

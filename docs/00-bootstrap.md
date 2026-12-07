@@ -76,3 +76,13 @@ uses tags for readability and records digests in the bundle manifest (M3).
 **Q: Why kind and not minikube or k3s?**
 A: Multi-node on one laptop with Docker only, no root. Nodes are containers, so "losing a site"
 is `docker pause ccl-worker`. It is a test bed, not a production distribution.
+
+## A web UI for the cluster
+
+`make ui` starts [Headlamp](https://headlamp.dev/) (the Kubernetes SIG UI project) next to the cluster on
+http://127.0.0.1:28466/, using the lab's admin kubeconfig. It listens on localhost only. Argo CD shows what
+it deploys from Git; Headlamp shows everything in the cluster: nodes, pods (including KubeVirt's `virt-launcher`
+pods), and the VMs under Custom Resources → kubevirt.io.
+
+![headlamp](screenshots/00-headlamp-pods.png)
+*Headlamp's pod list: the migrated VM's `virt-launcher` pod in `ccl-vms`, the KubeVirt and CDI components, and the HMI.*

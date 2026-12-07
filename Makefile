@@ -35,6 +35,9 @@ status: ## what is running, per zone
 install-manual: ## M1: the "manual runbook" install (baseline for M3 measurements)
 	scripts/install-manual.sh
 
+ui: ## Kubernetes web UI (Headlamp) on http://127.0.0.1:28466/
+	scripts/ui.sh
+
 hmi: ## print the HMI URL
 	@echo "HMI: http://127.0.0.1:28080/"
 
@@ -56,7 +59,7 @@ failover: ## M1: freeze the MAIN site node, measure the backup takeover
 failback: ## M1: unfreeze MAIN and hand leadership back to it
 	scripts/failback.sh
 
-.PHONY: help tools cluster up down stop start status install-manual hmi fault repair reset-grid baddata failover failback
+.PHONY: help tools cluster up down stop start status ui install-manual hmi fault repair reset-grid baddata failover failback
 
 ## --- M6 zones -------------------------------------------------------------------
 test-zones: ## M6: prove allowed conduits work and forbidden flows are blocked
