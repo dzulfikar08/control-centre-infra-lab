@@ -9,6 +9,9 @@ Every claim has a script that reproduces it and a measurement behind it, failed 
 Runs on one Linux laptop with Docker and kind, **no root**. Simulated grid only; not affiliated with
 or based on any vendor's product, data or UI.
 
+**Read about it:** [how the lab works, step by step with screenshots](https://dzulfikar.com/blog/how-the-grid-control-centre-lab-works/)
+(no need to run anything) · [what broke when I measured it](https://dzulfikar.com/blog/grid-control-centre-infra-lab/)
+
 ![HMI](docs/screenshots/01-hmi-flisr-restored.png)
 *The web HMI after a feeder fault: the protection trip, fault-indicator path and FLISR switching sequence, all driven over IEC 104 from a pandapower simulation.*
 
