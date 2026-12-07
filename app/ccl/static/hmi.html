@@ -8,7 +8,14 @@
         --bad:#ef5d5d;--urg:#ff3b6b;--en:#56b4f5;--hv:#c792ea;--dead:#4a5663}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.35 "Inter","Segoe UI",system-ui,sans-serif}
-  header{display:flex;align-items:center;gap:18px;padding:10px 18px;background:#0a0f13;border-bottom:1px solid var(--line)}
+  header{display:flex;align-items:center;gap:12px 18px;padding:10px 18px;background:#0a0f13;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header .slot{display:inline-block;text-align:center;font-variant-numeric:tabular-nums}
+  #leader{min-width:13.5em} #age{min-width:8.5em} #by{display:inline-block;min-width:4.4em;text-align:left} #clock{display:inline-block;min-width:4.6em}
+  .banner{display:none;padding:6px 18px;background:#18304a;color:var(--txt);font-size:12px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;padding:6px 12px;border-top:1px solid var(--line);color:var(--dim);font-size:11px}
+  .legend i{display:inline-block;vertical-align:middle;margin-right:5px}
+  .legend .ln{width:18px;height:3px} .legend .sq{width:10px;height:10px;border-radius:2px;border:2px solid}
+  .legend .ci{width:10px;height:10px;border-radius:50%;border:2px solid}
   header h1{font-size:15px;margin:0;letter-spacing:.04em;font-weight:650}
   header h1 small{color:var(--dim);font-weight:400;letter-spacing:0;margin-left:6px}
   .chip{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
@@ -17,7 +24,7 @@
   .chip.bad{color:#fff;background:var(--bad);border-color:var(--bad)}
   .sp{flex:1}
   .kv{color:var(--dim)} .kv b{color:var(--txt);font-variant-numeric:tabular-nums}
-  main{display:grid;grid-template-columns:minmax(640px,1.35fr) minmax(420px,1fr);gap:12px;padding:12px}
+  main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px;padding:12px}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
   .panel h2{margin:0;padding:8px 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);
             border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
@@ -32,26 +39,28 @@
   .sev{width:6px;padding:0}
   .sev.urgent{background:var(--urg)} .sev.high{background:var(--bad)} .sev.medium{background:var(--warn)}
   tr.cleared td{color:var(--dim)} tr.cleared .sev{opacity:.35}
-  .scroll{max-height:250px;overflow:auto}
+  .scroll{height:230px;overflow:auto}
   .tag{font-size:11px;padding:1px 6px;border-radius:4px;font-weight:600;white-space:nowrap}
   .t-secure{background:#173a2a;color:var(--ok)} .t-loss_restorable{background:#18304a;color:var(--en)}
   .t-loss_of_supply{background:#3e3313;color:var(--warn)} .t-violation{background:#45181c;color:var(--bad)}
-  .se{padding:8px 12px;display:flex;gap:18px;flex-wrap:wrap}
-  .steps{padding:6px 12px 10px;margin:0;list-style:none}
+  .se{padding:8px 12px;display:flex;gap:18px;flex-wrap:wrap;min-height:38px}
+  .steps{padding:6px 12px 10px;margin:0;list-style:none;min-height:150px}
   .steps li{padding:3px 0 3px 54px;text-indent:-54px;border-bottom:1px dashed #1c2631}
   .steps li span{display:inline-block;width:50px;text-indent:0;color:var(--dim);font-variant-numeric:tabular-nums}
   .foot{color:var(--dim);font-size:11px;padding:4px 18px 12px}
+  @media (max-width:1100px){main{grid-template-columns:1fr}}
   text{font-family:"Inter","Segoe UI",system-ui,sans-serif}
   @keyframes blink{50%{opacity:.25}} .blink{animation:blink 1s steps(1) infinite}
 </style>
 <header>
   <h1>GRID CONTROL CENTRE <small>EMS/ADMS-style personal learning lab</small></h1>
-  <span id="leader" class="chip">SCADA leader: ?</span>
-  <span id="age" class="chip">data age ?</span>
+  <span id="leader" class="chip slot" title="The SCADA front-end that holds the leadership lock and talks to the RTUs">SCADA leader: ?</span>
+  <span id="age" class="chip slot" title="Age of the oldest measurement on screen">data age ?</span>
   <span class="sp"></span>
-  <span class="kv">HMI <b id="hv">__VERSION__</b> · served by <b id="by">?</b></span>
+  <span class="kv">HMI <b id="hv">__VERSION__</b> · data from <b id="by" title="Reads are spread over both front-ends, so this alternates between main and backup">?</b></span>
   <span class="kv"><b id="clock">--:--:--</b></span>
 </header>
+<div class="banner" id="banner"></div>
 <main>
   <div class="col">
     <section class="panel">
@@ -65,10 +74,22 @@
         <span class="kv">T2 <b id="t2">-</b> %</span>
         <span class="kv">RTUs <b id="rtus">-</b></span>
       </div>
+      <div class="legend">
+        <span><i class="ln" style="background:var(--hv)"></i>110 kV</span>
+        <span><i class="ln" style="background:var(--en)"></i>20 kV energised</span>
+        <span><i class="ln" style="background:var(--warn)"></i>loaded &gt; 90%</span>
+        <span><i class="ln" style="background:repeating-linear-gradient(90deg,var(--dead) 0 5px,transparent 5px 9px)"></i>de-energised</span>
+        <span><i class="ln" style="background:var(--bad)"></i>fault indicator</span>
+        <span><i class="sq" style="border-color:#ff8f6b;background:#ff8f6b"></i>breaker closed</span>
+        <span><i class="sq" style="border-color:var(--ok)"></i>open</span>
+        <span><i class="sq" style="border-color:var(--urg);background:var(--urg)"></i>tripped</span>
+        <span><i class="ci" style="border-color:#ff8f6b;background:#ff8f6b"></i>switch closed</span>
+        <span><i class="ci" style="border-color:var(--ok)"></i>open</span>
+      </div>
     </section>
     <section class="panel">
       <h2>Sequence of events <span class="n" id="evn"></span></h2>
-      <div class="scroll" style="max-height:190px"><table id="events"></table></div>
+      <div class="scroll" style="height:190px"><table id="events"></table></div>
     </section>
   </div>
   <div class="col">
@@ -83,7 +104,7 @@
     </section>
     <section class="panel">
       <h2>EMS · N-1 contingency analysis <span class="n" id="n1-sum"></span></h2>
-      <div class="scroll" style="max-height:220px"><table id="n1"></table></div>
+      <div class="scroll" style="height:220px"><table id="n1"></table></div>
     </section>
     <section class="panel">
       <h2>ADMS · FLISR <span class="n" id="fl-state"></span></h2>
@@ -95,6 +116,8 @@
 <script>
 const $ = id => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
+const PAGE_VERSION = "__VERSION__";
+let newer = 0;
 let topo = null;
 const X = x => 50 + (x - 0.5) * 72, Y = y => 610 - (y - 2.5) * 41;
 const fmt = (v, d = 1) => (v === undefined || v === null || isNaN(v)) ? "-" : Number(v).toFixed(d);
@@ -197,11 +220,12 @@ function paint(snap) {
   $("topo-note").textContent = `${live.size}/${topo.buses.length} buses energised`;
 
   const L = snap.leader, sb = snap.served_by;
-  $("by").textContent = `${sb.pod.replace(/^scada-fe-/, "fe-")} (${sb.site})`;
+  $("by").textContent = sb.site; $("by").title = `Reads are spread over both front-ends. This one: ${sb.pod}`;
   if (L) {
     const stale = L.hb_age > 5;
     $("leader").className = "chip " + (stale ? "bad" : L.site === "main" ? "ok" : "warn");
-    $("leader").textContent = `SCADA leader: ${L.site.toUpperCase()} site · ${L.pod.replace(/^scada-fe-/, "fe-")} · ${L.version}`;
+    $("leader").textContent = `SCADA leader: ${L.site.toUpperCase()} · ${L.version}`;
+    $("leader").title = `Leader pod ${L.pod}, heartbeat ${fmt(L.hb_age, 1)} s ago`;
     const r = L.rtus || {}, up = Object.values(r).filter(x => x === "connected").length;
     $("rtus").textContent = `${up}/${Object.keys(r).length} connected`;
   }
@@ -248,6 +272,11 @@ async function tick() {
     if (!topo) { topo = await (await fetch("api/topology")).json(); draw(); }
     const r = await fetch("api/snapshot", {cache: "no-store"});
     if (!r.ok) throw new Error(r.status);
+    const sv = r.headers.get("X-HMI-Version");
+    newer = sv && sv !== PAGE_VERSION ? newer + 1 : 0;
+    if (newer === 1) { $("banner").style.display = "block"; $("banner").textContent = `HMI ${sv} is being rolled out. This page reloads when the rollout settles.`; }
+    if (newer === 0) $("banner").style.display = "none";
+    if (newer >= 5) location.reload();
     paint(await r.json());
   } catch (e) {
     $("age").className = "chip bad"; $("age").textContent = "NO DATA (" + e.message + ")";
