@@ -177,3 +177,25 @@ and after the move:
 
 The VM and what runs in it don't change; that's "lift and shift". Here the "app" is only a marker file in a
 CirrOS test image (which has no systemd); a real one would be a service inside the guest.
+
+## What does the pod around the VM cost? (measured 2026-12-07)
+
+Memory from the cgroups and `/proc` on the nodes, one sample each ([`measurements/kubevirt-overhead.csv`](../measurements/kubevirt-overhead.csv)):
+
+| | Plain KVM host | KubeVirt |
+|---|---|---|
+| Guest RAM configured | 256 MiB | 256 MiB |
+| QEMU process (RSS) | 205.6 MiB (75 s after boot) | 170.1 MiB (up ~1 h) |
+| Helper processes | 19.9 MiB (libvirtd + virtlogd), **shared by all VMs on the host** | 66.5 MiB (virt-launcher + virtqemud + virtlogd), **per VM** |
+| Reserved by the scheduler | – | **521 MiB** (256 MiB guest + 265 MiB overhead estimate), 100m CPU |
+| Platform, once per cluster | – | KubeVirt 808 MiB + CDI 154 MiB (anonymous memory; 1.4 GiB incl. page cache) |
+
+How to read it:
+- **Running the VM costs about the same.** The QEMU numbers differ because QEMU only backs guest memory the guest
+  has touched, and the samples were taken at different uptimes. One sample each doesn't show either one is cheaper.
+- **Per VM, KubeVirt adds roughly 45–65 MiB** of helpers, because each VM gets its own set inside its pod; on
+  plain KVM those are shared.
+- **For capacity planning, the reservation matters more than usage.** The scheduler sets aside 521 MiB for a
+  256 MiB VM. That overhead estimate is relatively large for a tiny VM and small for a large one.
+- **The fixed cost is the platform:** about 1 GiB for KubeVirt and CDI, paid once. It pays off only if you
+  run enough VMs, or if dropping a separate virtualisation stack saves more than that.

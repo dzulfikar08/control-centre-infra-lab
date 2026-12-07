@@ -126,6 +126,7 @@ flowchart TB
 | Forbidden inter-zone flows that connect | 8 / 8 | **0** (13/13 tests) |
 | Fixable HIGH CVEs in the running image | 7 | **0**, CVE → patched in **67.3 s**, digest-verified |
 | KVM VM → KubeVirt (cold migration) | – | **40.4–51.1 s** downtime, data verified |
+| Memory cost of the pod around a VM | – | +66.5 MiB helpers per VM (plain KVM: 19.9 MiB shared); scheduler reserves 521 MiB for a 256 MiB guest; KubeVirt + CDI ≈ 1 GiB once per cluster |
 
 The PM view of these numbers: [KPI sheet](docs/pm/kpi-sheet.md) · [12-month roadmap](docs/pm/roadmap-12-months.md) ·
 [IEC 62443-3-3 compliance matrix](docs/pm/tender-compliance-matrix.md) · [first 90 days](docs/pm/first-90-days.md)

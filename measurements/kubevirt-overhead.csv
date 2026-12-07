@@ -1,0 +1,11 @@
+date,name,value,unit,note
+2026-12-07T11:12:31+07:00,guest_memory_configured_mib,256,MiB,legacy-app-01 domain spec
+2026-12-07T11:12:31+07:00,guest_memtotal_mib,202.6,MiB,inside the guest (/proc/meminfo MemTotal 207428 kB); guest used 30.9 MiB
+2026-12-07T11:12:31+07:00,kubevirt_pod_memory_mib,236.7,MiB,virt-launcher pod cgroup memory.current, VM up ~1 h
+2026-12-07T11:12:31+07:00,kubevirt_qemu_rss_mib,170.1,MiB,qemu-kvm VmRSS inside the pod
+2026-12-07T11:12:31+07:00,kubevirt_per_vm_helpers_mib,66.5,MiB,virt-launcher 37.8 + virtqemud 22.8 + virtlogd 5.9; one set per VM
+2026-12-07T11:12:31+07:00,kubevirt_pod_memory_request_mib,521,MiB,scheduler reservation KubeVirt computes for a 256 MiB guest (+265 MiB); CPU request 100m
+2026-12-07T11:12:31+07:00,kvm_qemu_rss_mib,205.6,MiB,same VM on the plain KVM host, qemu-system-x86 VmRSS 75 s after boot
+2026-12-07T11:12:31+07:00,kvm_shared_helpers_mib,19.9,MiB,libvirtd 14.3 + virtlogd 5.6; shared by all VMs on the host
+2026-12-07T11:12:31+07:00,kubevirt_platform_anon_mib,808,MiB,8 pods in namespace kubevirt (anon; 1122 incl. page cache), once per cluster
+2026-12-07T11:12:31+07:00,cdi_platform_anon_mib,154,MiB,4 pods in namespace cdi (anon; 328 incl. page cache), once per cluster
