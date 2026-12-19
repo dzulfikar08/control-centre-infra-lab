@@ -18,7 +18,7 @@ while read -r img; do
     *) src=$img ;;                                                        # upstream, fully qualified
   esac
   echo "  pull $src"
-  crane pull --format oci --platform linux/amd64 "$src" "$d"
+  crane pull --format oci --platform "${BUNDLE_PLATFORM:-linux/amd64}" "$src" "$d"
 done < $B/images.txt
 kubectl kustomize deploy/platform/argocd > $B/argocd.yaml
 [ -d deploy/platform/cert-manager ] && cp deploy/platform/cert-manager/*.yaml $B/ 2>/dev/null || true

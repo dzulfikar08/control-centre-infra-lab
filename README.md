@@ -173,6 +173,12 @@ make clean         # also delete the offline bundle and the Trivy DB in .cache/
 `make help` lists every target. Scripts are the runbooks: each `step` in them is one operator action,
 which is how the step counts above are measured.
 
+**Other hosts.** Linux x86_64 is the measured setup. On an ARM64 host, build the bundle with arm64 images:
+`BUNDLE_PLATFORM=linux/arm64 make up` (the default stays `linux/amd64`). The egress block lets each node
+reach its own DNS resolver, so the air gap also works where Docker's resolver isn't a private address
+(Docker in a VM on macOS, for example). A Mac also needs GNU coreutils, sed and grep first on `PATH`, bash 5,
+and PyYAML. It can't run milestone 2, which needs KVM.
+
 ## Footprint (honest)
 
 Measured with everything running (incl. KubeVirt, the migrated VM and the KVM host): **4.5 GB RAM**.

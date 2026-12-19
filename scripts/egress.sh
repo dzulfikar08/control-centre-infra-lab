@@ -8,6 +8,8 @@ case ${1:-test} in
     for n in $NODES; do docker exec -i "$n" sh -s <<'SH'
 iptables -N CCL-EGRESS 2>/dev/null || iptables -F CCL-EGRESS
 for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.0/8; do iptables -A CCL-EGRESS -d $net -j RETURN; done
+# the node's own DNS resolver (Docker uses 127.0.0.11; Docker on macOS VMs, e.g. Kiri, a host address outside private space)
+for ns in $(awk '/^nameserver/{print $2}' /etc/resolv.conf); do iptables -A CCL-EGRESS -d "$ns" -p udp --dport 53 -j RETURN; iptables -A CCL-EGRESS -d "$ns" -p tcp --dport 53 -j RETURN; done
 iptables -A CCL-EGRESS -j REJECT
 iptables -C OUTPUT -j CCL-EGRESS 2>/dev/null || iptables -I OUTPUT 1 -j CCL-EGRESS
 iptables -C FORWARD -j CCL-EGRESS 2>/dev/null || iptables -I FORWARD 1 -j CCL-EGRESS
