@@ -9,8 +9,8 @@ Every claim has a script that reproduces it and a measurement behind it, failed 
 Runs on one Linux laptop with Docker and kind, **no root**. Simulated grid only; not affiliated with
 or based on any vendor's product, data or UI.
 
-**Read about it:** [how the lab works, step by step with screenshots](https://dzulfikar.com/blog/how-the-grid-control-centre-lab-works/)
-(no need to run anything) · [what broke when I measured it](https://dzulfikar.com/blog/grid-control-centre-infra-lab/)
+**Read about it:** [how the lab works, step by step with screenshots](https://dzulfikar.com/articles/how-the-grid-control-centre-lab-works/)
+(no need to run anything) · [what broke when I measured it](https://dzulfikar.com/articles/grid-control-centre-infra-lab/)
 
 ![HMI](docs/screenshots/01-hmi-flisr-restored.png)
 *The web HMI after a feeder fault: the protection trip, fault-indicator path and FLISR switching sequence, all driven over IEC 104 from a pandapower simulation.*
@@ -70,7 +70,7 @@ or a lighter forge such as Gitea or Forgejo.
 Kubernetes isn't only a CLI. Headlamp, Lens, k9s (a terminal UI), Rancher and the OpenShift console are all
 user interfaces for it. Argo CD only shows what it deploys.
 
-The [walkthrough post](https://dzulfikar.com/blog/how-the-grid-control-centre-lab-works/) explains every
+The [walkthrough post](https://dzulfikar.com/articles/how-the-grid-control-centre-lab-works/) explains every
 part with screenshots.
 
 ## Architecture
